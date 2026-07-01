@@ -1,0 +1,224 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
+
+[node name="Main" type="Node2D"]
+script = ExtResource("1_main")
+
+[node name="Background" type="CanvasLayer" parent="."]
+layer = -1
+
+[node name="Sky" type="ColorRect" parent="Background"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.0470588, 0.0705882, 0.172549, 1)
+
+[node name="TinyStars" type="Label" parent="Background"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(1, 1, 1, 0.24)
+theme_override_font_sizes/font_size = 34
+text = "*       .          *        .        *          .
+    .        *          .       *        .          *
+ *          .        *           .       *        .
+      *          .       *           .        *"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="PlayField" type="Node2D" parent="."]
+unique_name_in_owner = true
+
+[node name="UI" type="CanvasLayer" parent="."]
+
+[node name="HUD" type="HBoxContainer" parent="UI"]
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 24.0
+offset_top = 20.0
+offset_right = -24.0
+offset_bottom = 70.0
+grow_horizontal = 2
+theme_override_constants/separation = 24
+
+[node name="ScoreLabel" type="Label" parent="UI/HUD"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 44)
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 28
+text = "Score: 0"
+vertical_alignment = 1
+
+[node name="ComboLabel" type="Label" parent="UI/HUD"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 44)
+theme_override_colors/font_color = Color(1, 0.901961, 0.466667, 1)
+theme_override_font_sizes/font_size = 28
+text = "Combo: 0"
+vertical_alignment = 1
+
+[node name="EnergyBox" type="HBoxContainer" parent="UI/HUD"]
+custom_minimum_size = Vector2(260, 44)
+theme_override_constants/separation = 10
+
+[node name="EnergyLabel" type="Label" parent="UI/HUD/EnergyBox"]
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 26
+text = "Energy"
+vertical_alignment = 1
+
+[node name="EnergyBar" type="ProgressBar" parent="UI/HUD/EnergyBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 30)
+max_value = 100.0
+value = 100.0
+show_percentage = false
+
+[node name="AccuracyLabel" type="Label" parent="UI/HUD"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(210, 44)
+theme_override_colors/font_color = Color(0.65098, 0.945098, 1, 1)
+theme_override_font_sizes/font_size = 26
+text = "Accuracy: 100%"
+vertical_alignment = 1
+
+[node name="InputLabel" type="Label" parent="UI"]
+unique_name_in_owner = true
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -260.0
+offset_top = -92.0
+offset_right = 260.0
+offset_bottom = -40.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0.0470588, 0.0705882, 0.172549, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 34
+text = "Type: _"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="FeedbackLabel" type="Label" parent="UI"]
+unique_name_in_owner = true
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -180.0
+offset_top = 176.0
+offset_right = 180.0
+offset_bottom = 226.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(1, 0.901961, 0.466667, 1)
+theme_override_colors/font_outline_color = Color(0.0470588, 0.0705882, 0.172549, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 32
+text = "Ready!"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="StartPanel" type="PanelContainer" parent="UI"]
+unique_name_in_owner = true
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -260.0
+offset_top = -180.0
+offset_right = 260.0
+offset_bottom = 150.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="StartVBox" type="VBoxContainer" parent="UI/StartPanel"]
+offset_left = 7.0
+offset_top = 7.0
+offset_right = 513.0
+offset_bottom = 323.0
+theme_override_constants/separation = 18
+alignment = 1
+
+[node name="TitleLabel" type="Label" parent="UI/StartPanel/StartVBox"]
+theme_override_colors/font_color = Color(1, 0.901961, 0.466667, 1)
+theme_override_font_sizes/font_size = 44
+text = "Star Typing Adventure"
+horizontal_alignment = 1
+
+[node name="SubtitleLabel" type="Label" parent="UI/StartPanel/StartVBox"]
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 26
+text = "Type letters and words to collect stars"
+horizontal_alignment = 1
+
+[node name="PlayButton" type="Button" parent="UI/StartPanel/StartVBox"]
+custom_minimum_size = Vector2(0, 62)
+theme_override_font_sizes/font_size = 30
+text = "Play"
+
+[node name="ResultsPanel" type="PanelContainer" parent="UI"]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -240.0
+offset_top = -170.0
+offset_right = 240.0
+offset_bottom = 170.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="ResultsVBox" type="VBoxContainer" parent="UI/ResultsPanel"]
+offset_left = 7.0
+offset_top = 7.0
+offset_right = 473.0
+offset_bottom = 333.0
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="ResultsTitleLabel" type="Label" parent="UI/ResultsPanel/ResultsVBox"]
+theme_override_colors/font_color = Color(1, 0.901961, 0.466667, 1)
+theme_override_font_sizes/font_size = 40
+text = "Great Practice!"
+horizontal_alignment = 1
+
+[node name="ResultScoreLabel" type="Label" parent="UI/ResultsPanel/ResultsVBox"]
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 28
+text = "Score: 0"
+horizontal_alignment = 1
+
+[node name="ResultComboLabel" type="Label" parent="UI/ResultsPanel/ResultsVBox"]
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 28
+text = "Best Combo: 0"
+horizontal_alignment = 1
+
+[node name="ResultAccuracyLabel" type="Label" parent="UI/ResultsPanel/ResultsVBox"]
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 28
+text = "Accuracy: 100%"
+horizontal_alignment = 1
+
+[node name="RetryButton" type="Button" parent="UI/ResultsPanel/ResultsVBox"]
+custom_minimum_size = Vector2(0, 58)
+theme_override_font_sizes/font_size = 28
+text = "Play Again"
+
+[connection signal="pressed" from="UI/StartPanel/StartVBox/PlayButton" to="." method="_on_play_pressed"]
+[connection signal="pressed" from="UI/ResultsPanel/ResultsVBox/RetryButton" to="." method="_on_retry_pressed"]
