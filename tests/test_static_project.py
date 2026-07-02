@@ -35,6 +35,7 @@ class StaticProjectTests(unittest.TestCase):
         script = read("scripts/word_bank.gd")
 
         self.assertIn("static func pick_target(score: int) -> String", script)
+        self.assertIn("static func pick_letter() -> String", script)
         self.assertIn("static func get_spawn_interval(score: int) -> float", script)
         self.assertIn("static func get_fall_speed(score: int) -> float", script)
         self.assertIn("static func get_max_targets(score: int) -> int", script)
@@ -57,11 +58,24 @@ class StaticProjectTests(unittest.TestCase):
         script = read("scripts/main.gd")
 
         self.assertIn("enum GameState { START, PLAYING, RESULTS }", script)
+        self.assertIn("enum PracticeMode { LETTERS, MIXED }", script)
         self.assertIn("func _unhandled_input(event: InputEvent) -> void", script)
         self.assertIn("func spawn_target() -> void", script)
         self.assertIn("func evaluate_input() -> void", script)
         self.assertIn("func finish_round() -> void", script)
+        self.assertIn("func play_success_sound() -> void", script)
+        self.assertIn("func build_celebration_stream() -> AudioStreamWAV", script)
         self.assertIn("WordBank.pick_target(score)", script)
+        self.assertIn("WordBank.pick_letter()", script)
+
+    def test_main_scene_has_mode_buttons_and_audio_player(self) -> None:
+        scene = read("scenes/Main.tscn")
+
+        self.assertIn("LettersButton", scene)
+        self.assertIn("WordsButton", scene)
+        self.assertIn("Letters", scene)
+        self.assertIn("Words", scene)
+        self.assertIn("SuccessAudioPlayer", scene)
 
 
 if __name__ == "__main__":

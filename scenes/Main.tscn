@@ -160,13 +160,22 @@ horizontal_alignment = 1
 [node name="SubtitleLabel" type="Label" parent="UI/StartPanel/StartVBox"]
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_font_sizes/font_size = 26
-text = "Type letters and words to collect stars"
+text = "Choose a practice mode"
 horizontal_alignment = 1
 
-[node name="PlayButton" type="Button" parent="UI/StartPanel/StartVBox"]
-custom_minimum_size = Vector2(0, 62)
+[node name="ModeButtons" type="HBoxContainer" parent="UI/StartPanel/StartVBox"]
+custom_minimum_size = Vector2(0, 72)
+theme_override_constants/separation = 16
+
+[node name="LettersButton" type="Button" parent="UI/StartPanel/StartVBox/ModeButtons"]
+custom_minimum_size = Vector2(240, 62)
 theme_override_font_sizes/font_size = 30
-text = "Play"
+text = "Letters"
+
+[node name="WordsButton" type="Button" parent="UI/StartPanel/StartVBox/ModeButtons"]
+custom_minimum_size = Vector2(240, 62)
+theme_override_font_sizes/font_size = 30
+text = "Words"
 
 [node name="ResultsPanel" type="PanelContainer" parent="UI"]
 unique_name_in_owner = true
@@ -220,5 +229,10 @@ custom_minimum_size = Vector2(0, 58)
 theme_override_font_sizes/font_size = 28
 text = "Play Again"
 
-[connection signal="pressed" from="UI/StartPanel/StartVBox/PlayButton" to="." method="_on_play_pressed"]
+[node name="SuccessAudioPlayer" type="AudioStreamPlayer" parent="."]
+unique_name_in_owner = true
+volume_db = -8.0
+
+[connection signal="pressed" from="UI/StartPanel/StartVBox/ModeButtons/LettersButton" to="." method="_on_letters_pressed"]
+[connection signal="pressed" from="UI/StartPanel/StartVBox/ModeButtons/WordsButton" to="." method="_on_words_pressed"]
 [connection signal="pressed" from="UI/ResultsPanel/ResultsVBox/RetryButton" to="." method="_on_retry_pressed"]

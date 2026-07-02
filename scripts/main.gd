@@ -1,6 +1,7 @@
 extends Node2D
 
 enum GameState { START, PLAYING, RESULTS }
+enum PracticeMode { LETTERS, MIXED }
 
 const FALLING_WORD_SCENE := preload("res://scenes/FallingWord.tscn")
 const PLAY_WIDTH := 1152.0
@@ -18,8 +19,10 @@ const PLAY_BOTTOM := 620.0
 @onready var result_score_label: Label = %ResultScoreLabel
 @onready var result_combo_label: Label = %ResultComboLabel
 @onready var result_accuracy_label: Label = %ResultAccuracyLabel
+@onready var success_audio_player: AudioStreamPlayer = %SuccessAudioPlayer
 
 var state: GameState = GameState.START
+var practice_mode: PracticeMode = PracticeMode.MIXED
 var score := 0
 var combo := 0
 var best_combo := 0
@@ -33,6 +36,7 @@ var active_targets: Array[FallingWord] = []
 
 func _ready() -> void:
 	randomize()
+	success_audio_player.stream = build_celebration_stream()
 	set_state(GameState.START)
 	update_hud()
 
@@ -69,7 +73,16 @@ func set_state(new_state: GameState) -> void:
 	input_label.visible = state == GameState.PLAYING
 	feedback_label.visible = state == GameState.PLAYING
 
+func _on_letters_pressed() -> void:
+	practice_mode = PracticeMode.LETTERS
+	start_round()
+
+func _on_words_pressed() -> void:
+	practice_mode = PracticeMode.MIXED
+	start_round()
+
 func _on_play_pressed() -> void:
+	practice_mode = PracticeMode.MIXED
 	start_round()
 
 func _on_retry_pressed() -> void:
@@ -98,7 +111,8 @@ func spawn_target() -> void:
 	play_field.add_child(target)
 	var margin := 90.0
 	target.position = Vector2(randf_range(margin, PLAY_WIDTH - margin), -40.0)
-	target.setup(WordBank.pick_target(score), WordBank.get_fall_speed(score), PLAY_BOTTOM)
+	var target_text := WordBank.pick_letter() if practice_mode == PracticeMode.LETTERS else WordBank.pick_target(score)
+	target.setup(target_text, WordBank.get_fall_speed(score), PLAY_BOTTOM)
 	target.collected.connect(_on_target_collected)
 	target.missed.connect(_on_target_missed)
 	active_targets.append(target)
@@ -133,6 +147,7 @@ func evaluate_input() -> void:
 		award_for_word(completed.word)
 		active_targets.erase(completed)
 		completed.collect()
+		play_success_sound()
 		current_input = ""
 		completed_targets += 1
 		show_feedback("Great!")
@@ -190,6 +205,35 @@ func show_feedback(text: String) -> void:
 	var tween := create_tween()
 	tween.tween_property(feedback_label, "scale", Vector2(1.08, 1.08), 0.08)
 	tween.tween_property(feedback_label, "scale", Vector2.ONE, 0.12)
+
+func play_success_sound() -> void:
+	if success_audio_player.stream == null:
+		return
+	success_audio_player.stop()
+	success_audio_player.pitch_scale = 1.0 + minf(float(combo), 10.0) * 0.018
+	success_audio_player.play()
+
+func build_celebration_stream() -> AudioStreamWAV:
+	var sample_rate := 44100
+	var duration := 0.42
+	var sample_count := int(sample_rate * duration)
+	var data := PackedByteArray()
+	data.resize(sample_count * 2)
+	var notes: Array[float] = [523.25, 659.25, 783.99]
+	for i in range(sample_count):
+		var t := float(i) / float(sample_rate)
+		var note_index = min(int(t / 0.14), notes.size() - 1)
+		var local_t := fmod(t, 0.14)
+		var envelope := minf(local_t / 0.018, 1.0) * maxf(0.0, 1.0 - local_t / 0.16)
+		var wave := sin(TAU * notes[note_index] * t) + 0.35 * sin(TAU * notes[note_index] * 2.0 * t)
+		var sample := int(clampf(wave * envelope * 0.32, -1.0, 1.0) * 32767.0)
+		data.encode_s16(i * 2, sample)
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = sample_rate
+	stream.stereo = false
+	stream.data = data
+	return stream
 
 func shake_input() -> void:
 	var start_position := input_label.position
