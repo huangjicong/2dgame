@@ -13,6 +13,54 @@ color = Color(0.0588235, 0.0862745, 0.168627, 1)
 [node name="LaneLayer" type="Node2D" parent="."]
 unique_name_in_owner = true
 
+[node name="RoadSurface" type="Polygon2D" parent="LaneLayer"]
+polygon = PackedVector2Array(238, 648, 914, 648, 576, 116)
+color = Color(0.14902, 0.211765, 0.380392, 1)
+
+[node name="RoadGlow" type="Polygon2D" parent="LaneLayer"]
+polygon = PackedVector2Array(318, 648, 834, 648, 576, 160)
+color = Color(0.215686, 0.337255, 0.568627, 0.45)
+
+[node name="LaneLeftEdge" type="Line2D" parent="LaneLayer"]
+points = PackedVector2Array(238, 648, 576, 116)
+width = 7.0
+default_color = Color(0.615686, 0.815686, 1, 0.95)
+
+[node name="LaneCenterLeft" type="Line2D" parent="LaneLayer"]
+points = PackedVector2Array(462, 648, 576, 116)
+width = 5.0
+default_color = Color(1, 1, 1, 0.72)
+
+[node name="LaneCenterRight" type="Line2D" parent="LaneLayer"]
+points = PackedVector2Array(690, 648, 576, 116)
+width = 5.0
+default_color = Color(1, 1, 1, 0.72)
+
+[node name="LaneRightEdge" type="Line2D" parent="LaneLayer"]
+points = PackedVector2Array(914, 648, 576, 116)
+width = 7.0
+default_color = Color(0.615686, 0.815686, 1, 0.95)
+
+[node name="SpeedStripe1" type="Line2D" parent="LaneLayer"]
+points = PackedVector2Array(527, 220, 625, 220)
+width = 2.0
+default_color = Color(1, 1, 1, 0.18)
+
+[node name="SpeedStripe2" type="Line2D" parent="LaneLayer"]
+points = PackedVector2Array(493, 300, 659, 300)
+width = 3.0
+default_color = Color(1, 1, 1, 0.2)
+
+[node name="SpeedStripe3" type="Line2D" parent="LaneLayer"]
+points = PackedVector2Array(452, 392, 700, 392)
+width = 4.0
+default_color = Color(1, 1, 1, 0.22)
+
+[node name="SpeedStripe4" type="Line2D" parent="LaneLayer"]
+points = PackedVector2Array(388, 512, 764, 512)
+width = 5.0
+default_color = Color(1, 1, 1, 0.24)
+
 [node name="ItemLayer" type="Node2D" parent="."]
 unique_name_in_owner = true
 

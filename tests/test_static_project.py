@@ -91,6 +91,11 @@ class StaticProjectTests(unittest.TestCase):
         self.assertIn("ResultsPanel", main_scene)
         self.assertIn("PlayerBody", main_scene)
         self.assertIn("LaneLayer", main_scene)
+        self.assertIn("RoadSurface", main_scene)
+        self.assertIn("LaneLeftEdge", main_scene)
+        self.assertIn("LaneRightEdge", main_scene)
+        self.assertIn("LaneCenterLeft", main_scene)
+        self.assertIn("LaneCenterRight", main_scene)
         self.assertIn("res://games/number_munch_runner/scripts/number_item.gd", item_scene)
         self.assertIn("ValueLabel", item_scene)
 

@@ -34,21 +34,6 @@ func _ready() -> void:
 	set_state(GameState.START)
 	update_hud()
 
-func _draw() -> void:
-	var bottom_left := Vector2(238, 650)
-	var bottom_mid_left := Vector2(462, 650)
-	var bottom_mid_right := Vector2(690, 650)
-	var bottom_right := Vector2(914, 650)
-	var horizon := Vector2(576, 116)
-	draw_colored_polygon(PackedVector2Array([bottom_left, bottom_right, horizon]), Color("#23345f"))
-	for point in [bottom_left, bottom_mid_left, bottom_mid_right, bottom_right]:
-		draw_line(point, horizon, Color("#83b7ff"), 4.0)
-	for i in range(6):
-		var t := float(i) / 6.0
-		var y := lerpf(190.0, 630.0, t)
-		var half_width := lerpf(44.0, 350.0, t)
-		draw_line(Vector2(576.0 - half_width, y), Vector2(576.0 + half_width, y), Color(1, 1, 1, 0.12), 2.0)
-
 func _process(delta: float) -> void:
 	if state != GameState.PLAYING:
 		return
