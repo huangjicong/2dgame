@@ -1,6 +1,6 @@
 [gd_scene load_steps=2 format=3]
 
-[ext_resource type="Script" path="res://scripts/falling_word.gd" id="1_falling_word"]
+[ext_resource type="Script" path="res://games/star_typing_adventure/scripts/falling_word.gd" id="1_falling_word"]
 
 [node name="FallingWord" type="Area2D"]
 script = ExtResource("1_falling_word")

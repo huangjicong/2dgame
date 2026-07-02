@@ -3,7 +3,8 @@ extends Node2D
 enum GameState { START, PLAYING, RESULTS }
 enum PracticeMode { LETTERS, MIXED }
 
-const FALLING_WORD_SCENE := preload("res://scenes/FallingWord.tscn")
+const FALLING_WORD_SCENE := preload("res://games/star_typing_adventure/scenes/FallingWord.tscn")
+const WordBank := preload("res://games/star_typing_adventure/scripts/word_bank.gd")
 const PLAY_WIDTH := 1152.0
 const PLAY_BOTTOM := 620.0
 
@@ -32,7 +33,7 @@ var mistakes := 0
 var completed_targets := 0
 var current_input := ""
 var spawn_timer := 0.0
-var active_targets: Array[FallingWord] = []
+var active_targets: Array[Area2D] = []
 
 func _ready() -> void:
 	randomize()
@@ -107,7 +108,7 @@ func start_round() -> void:
 	update_hud()
 
 func spawn_target() -> void:
-	var target: FallingWord = FALLING_WORD_SCENE.instantiate()
+	var target: Area2D = FALLING_WORD_SCENE.instantiate()
 	play_field.add_child(target)
 	var margin := 90.0
 	target.position = Vector2(randf_range(margin, PLAY_WIDTH - margin), -40.0)
@@ -124,7 +125,7 @@ func evaluate_input() -> void:
 			target.set_match_length(0)
 	if current_input == "":
 		return
-	var matches := active_targets.filter(func(target: FallingWord) -> bool:
+	var matches := active_targets.filter(func(target: Area2D) -> bool:
 		return is_instance_valid(target) and target.matches_prefix(current_input)
 	)
 	if matches.is_empty():
@@ -133,12 +134,12 @@ func evaluate_input() -> void:
 		shake_input()
 		update_hud()
 		return
-	matches.sort_custom(func(a: FallingWord, b: FallingWord) -> bool:
+	matches.sort_custom(func(a: Area2D, b: Area2D) -> bool:
 		return a.position.y > b.position.y
 	)
 	for target in matches:
 		target.set_match_length(current_input.length())
-	var completed: FallingWord = null
+	var completed: Area2D = null
 	for target in matches:
 		if target.is_complete_match(current_input):
 			completed = target
@@ -163,10 +164,10 @@ func award_for_word(word: String) -> void:
 	else:
 		score += word.length() * 12 + combo
 
-func _on_target_collected(node: FallingWord) -> void:
+func _on_target_collected(node: Area2D) -> void:
 	active_targets.erase(node)
 
-func _on_target_missed(node: FallingWord) -> void:
+func _on_target_missed(node: Area2D) -> void:
 	active_targets.erase(node)
 	energy = max(0, energy - 10)
 	combo = 0

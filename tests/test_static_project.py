@@ -14,25 +14,25 @@ class StaticProjectTests(unittest.TestCase):
         project = read("project.godot")
 
         self.assertIn('config/name="Star Typing Adventure"', project)
-        self.assertIn('run/main_scene="res://scenes/Main.tscn"', project)
+        self.assertIn('run/main_scene="res://games/star_typing_adventure/scenes/Main.tscn"', project)
 
     def test_main_scene_references_required_scripts_and_overlays(self) -> None:
-        scene = read("scenes/Main.tscn")
+        scene = read("games/star_typing_adventure/scenes/Main.tscn")
 
-        self.assertIn("res://scripts/main.gd", scene)
+        self.assertIn("res://games/star_typing_adventure/scripts/main.gd", scene)
         self.assertIn("StartPanel", scene)
         self.assertIn("ResultsPanel", scene)
         self.assertIn("PlayField", scene)
 
     def test_falling_word_scene_references_script(self) -> None:
-        scene = read("scenes/FallingWord.tscn")
+        scene = read("games/star_typing_adventure/scenes/FallingWord.tscn")
 
-        self.assertIn("res://scripts/falling_word.gd", scene)
+        self.assertIn("res://games/star_typing_adventure/scripts/falling_word.gd", scene)
         self.assertIn("WordLabel", scene)
         self.assertIn("StarShape", scene)
 
     def test_word_bank_exposes_difficulty_helpers(self) -> None:
-        script = read("scripts/word_bank.gd")
+        script = read("games/star_typing_adventure/scripts/word_bank.gd")
 
         self.assertIn("static func pick_target(score: int) -> String", script)
         self.assertIn("static func pick_letter() -> String", script)
@@ -44,7 +44,7 @@ class StaticProjectTests(unittest.TestCase):
         self.assertIn("COMMON_WORDS", script)
 
     def test_falling_word_exposes_matching_and_resolution_api(self) -> None:
-        script = read("scripts/falling_word.gd")
+        script = read("games/star_typing_adventure/scripts/falling_word.gd")
 
         self.assertIn("class_name FallingWord", script)
         self.assertIn("signal collected(node: FallingWord)", script)
@@ -55,7 +55,7 @@ class StaticProjectTests(unittest.TestCase):
         self.assertIn("func collect() -> void", script)
 
     def test_main_script_contains_gameplay_loop(self) -> None:
-        script = read("scripts/main.gd")
+        script = read("games/star_typing_adventure/scripts/main.gd")
 
         self.assertIn("enum GameState { START, PLAYING, RESULTS }", script)
         self.assertIn("enum PracticeMode { LETTERS, MIXED }", script)
@@ -69,13 +69,18 @@ class StaticProjectTests(unittest.TestCase):
         self.assertIn("WordBank.pick_letter()", script)
 
     def test_main_scene_has_mode_buttons_and_audio_player(self) -> None:
-        scene = read("scenes/Main.tscn")
+        scene = read("games/star_typing_adventure/scenes/Main.tscn")
 
         self.assertIn("LettersButton", scene)
         self.assertIn("WordsButton", scene)
         self.assertIn("Letters", scene)
         self.assertIn("Words", scene)
         self.assertIn("SuccessAudioPlayer", scene)
+
+    def test_shared_root_exists_for_future_games(self) -> None:
+        self.assertTrue((ROOT / "shared/scenes/.gitkeep").exists())
+        self.assertTrue((ROOT / "shared/scripts/.gitkeep").exists())
+        self.assertTrue((ROOT / "shared/assets/.gitkeep").exists())
 
 
 if __name__ == "__main__":
