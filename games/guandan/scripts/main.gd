@@ -292,11 +292,11 @@ func make_card_node(card: Dictionary, card_index: int) -> Control:
 	var button := Button.new()
 	button.custom_minimum_size = CARD_SIZE
 	button.size = CARD_SIZE
-	button.text = CardModelLib.card_label(card)
-	button.add_theme_color_override("font_color", Color(0.78, 0.05, 0.05) if CardModelLib.is_red(card) else Color(0.05, 0.05, 0.05))
+	button.text = ""
 	button.add_theme_stylebox_override("normal", make_card_style(Color(0.96, 0.93, 0.84), Color(0.82, 0.72, 0.52)))
 	button.add_theme_stylebox_override("hover", make_card_style(Color(1.0, 0.96, 0.86), Color(0.95, 0.82, 0.42)))
 	button.add_theme_stylebox_override("pressed", make_card_style(Color(0.91, 0.88, 0.78), Color(0.95, 0.72, 0.22)))
+	button.add_child(make_card_face_label(card))
 	button.pressed.connect(toggle_card_selection.bind(card_index))
 	return button
 
@@ -305,13 +305,19 @@ func make_static_card(card: Dictionary) -> Control:
 	panel.custom_minimum_size = CARD_SIZE
 	panel.size = CARD_SIZE
 	panel.add_theme_stylebox_override("panel", make_card_style(Color(0.96, 0.93, 0.84), Color(0.82, 0.72, 0.52)))
+	panel.add_child(make_card_face_label(card))
+	return panel
+
+func make_card_face_label(card: Dictionary) -> Label:
 	var label := Label.new()
 	label.text = CardModelLib.card_label(card)
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.position = Vector2(5, 4)
+	label.size = Vector2(CARD_SIZE.x - 10, 30)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	label.add_theme_color_override("font_color", Color(0.78, 0.05, 0.05) if CardModelLib.is_red(card) else Color(0.05, 0.05, 0.05))
-	panel.add_child(label)
-	return panel
+	label.add_theme_font_size_override("font_size", 18)
+	return label
 
 func make_card_back(count: int) -> Control:
 	var panel := PanelContainer.new()
