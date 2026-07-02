@@ -3,7 +3,11 @@ extends Node2D
 enum GameState { START, PLAYING, RESULTS }
 
 const NUMBER_ITEM_SCENE := preload("res://games/number_munch_runner/scenes/NumberItem.tscn")
-const LANES: Array[Vector2] = [Vector2(456, 158), Vector2(576, 138), Vector2(696, 158)]
+const LANE_PATHS: Array[Array] = [
+	[Vector2(548, 150), Vector2(346, 522)],
+	[Vector2(576, 136), Vector2(576, 522)],
+	[Vector2(604, 150), Vector2(806, 522)]
+]
 const PLAYER_X: Array[float] = [346.0, 576.0, 806.0]
 
 @onready var lane_layer: Node2D = %LaneLayer
@@ -43,7 +47,7 @@ func _process(delta: float) -> void:
 		spawn_item()
 		spawn_timer = maxf(0.62, 1.25 - run_time * 0.012)
 	for item in items.duplicate():
-		if item.advance(delta, LANES) and item.is_ready_to_resolve():
+		if item.advance(delta, LANE_PATHS) and item.is_ready_to_resolve():
 			resolve_item(item)
 	refresh_item_colors()
 

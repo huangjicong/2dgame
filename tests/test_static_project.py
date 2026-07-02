@@ -107,6 +107,8 @@ class StaticProjectTests(unittest.TestCase):
         self.assertIn("func move_player(direction: int) -> void", script)
         self.assertIn("func spawn_item() -> void", script)
         self.assertIn("func resolve_item(item: Node2D) -> void", script)
+        self.assertIn("const LANE_PATHS: Array[Array]", script)
+        self.assertIn("item.advance(delta, LANE_PATHS)", script)
         self.assertIn("player_value += item.value", script)
         self.assertIn("hearts -= 1", script)
 
@@ -114,8 +116,10 @@ class StaticProjectTests(unittest.TestCase):
         script = read("games/number_munch_runner/scripts/number_item.gd")
 
         self.assertIn("func setup(item_value: int, item_lane: int, item_speed: float) -> void", script)
-        self.assertIn("func advance(delta: float, lane_points: Array[Vector2]) -> bool", script)
+        self.assertIn("func advance(delta: float, lane_paths: Array[Array]) -> bool", script)
         self.assertIn("func is_ready_to_resolve() -> bool", script)
+        self.assertIn("var path: Array = lane_paths[lane]", script)
+        self.assertIn("position = start.lerp(end, eased)", script)
         self.assertIn("scale = Vector2.ONE * visual_scale", script)
 
 

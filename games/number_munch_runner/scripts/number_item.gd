@@ -18,16 +18,18 @@ func setup(item_value: int, item_lane: int, item_speed: float) -> void:
 	value_label.text = str(value)
 	_update_color(3)
 
-func advance(delta: float, lane_points: Array[Vector2]) -> bool:
+func advance(delta: float, lane_paths: Array[Array]) -> bool:
 	if resolved:
 		return false
 	progress = minf(1.15, progress + speed * delta)
-	var start := lane_points[lane]
-	var end := Vector2(576.0 + float(lane - 1) * 230.0, 522.0)
-	position = start.lerp(end, progress)
-	var visual_scale := lerpf(0.35, 1.35, progress)
+	var path: Array = lane_paths[lane]
+	var start: Vector2 = path[0]
+	var end: Vector2 = path[1]
+	var eased := progress * progress * (3.0 - 2.0 * progress)
+	position = start.lerp(end, eased)
+	var visual_scale := lerpf(0.28, 1.42, eased)
 	scale = Vector2.ONE * visual_scale
-	z_index = int(progress * 100.0)
+	z_index = int(eased * 100.0)
 	return progress >= 0.92
 
 func is_ready_to_resolve() -> bool:
