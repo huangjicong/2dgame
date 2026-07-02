@@ -81,6 +81,14 @@ text = "East"
 
 [node name="CenterPlayLayer" type="Node2D" parent="."]
 
+[node name="BottomPlayLayer" type="Node2D" parent="."]
+
+[node name="TopPlayLayer" type="Node2D" parent="."]
+
+[node name="LeftPlayLayer" type="Node2D" parent="."]
+
+[node name="RightPlayLayer" type="Node2D" parent="."]
+
 [node name="ActionBar" type="VBoxContainer" parent="."]
 offset_left = 1028.0
 offset_top = 190.0

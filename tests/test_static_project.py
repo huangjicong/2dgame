@@ -123,6 +123,7 @@ class StaticProjectTests(unittest.TestCase):
         for node_name in [
             "BottomSeat", "TopSeat", "LeftSeat", "RightSeat",
             "BottomHandLayer", "TopHandLayer", "LeftHandLayer", "RightHandLayer",
+            "BottomPlayLayer", "TopPlayLayer", "LeftPlayLayer", "RightPlayLayer",
             "LevelLabel", "TurnLabel", "TeamLabel", "ResultPanel", "ResultLabel"
         ]:
             self.assertIn(node_name, scene)
@@ -139,9 +140,13 @@ class StaticProjectTests(unittest.TestCase):
             "var passed_player_indices: Array[int]",
             "var finished_order: Array[int]",
             "var selected_card_indices: Array[int]",
+            "var table_plays: Array[Dictionary]",
             "func create_players() -> void",
             "func render_table() -> void",
             "func render_bottom_hand() -> void",
+            "func render_player_plays() -> void",
+            "func render_play_area(layer: Node2D, play_data: Dictionary, start: Vector2) -> void",
+            "func clear_table_plays() -> void",
             "func toggle_card_selection(card_index: int) -> void",
             "func commit_play(player_index: int, cards: Array) -> void",
             "func remove_cards_from_hand(player_index: int, cards: Array) -> void",

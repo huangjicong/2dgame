@@ -17,6 +17,10 @@ const TEAM_THEM := 1
 @onready var left_hand_layer: Node2D = $LeftHandLayer
 @onready var right_hand_layer: Node2D = $RightHandLayer
 @onready var center_play_layer: Node2D = $CenterPlayLayer
+@onready var bottom_play_layer: Node2D = $BottomPlayLayer
+@onready var top_play_layer: Node2D = $TopPlayLayer
+@onready var left_play_layer: Node2D = $LeftPlayLayer
+@onready var right_play_layer: Node2D = $RightPlayLayer
 @onready var level_label: Label = $HUD/LevelLabel
 @onready var turn_label: Label = $HUD/TurnLabel
 @onready var team_label: Label = $HUD/TeamLabel
@@ -36,7 +40,7 @@ var last_play_player_index := -1
 var passed_player_indices: Array[int] = []
 var finished_order: Array[int] = []
 var selected_card_indices: Array[int] = []
-var center_cards: Array = []
+var table_plays: Array[Dictionary] = []
 var center_caption := ""
 
 func _ready() -> void:
@@ -66,7 +70,7 @@ func deal_new_round() -> void:
 	passed_player_indices.clear()
 	finished_order.clear()
 	selected_card_indices.clear()
-	center_cards.clear()
+	clear_table_plays()
 	center_caption = "New deal. You lead."
 	result_panel.visible = false
 	state = GameState.PLAYER_TURN
@@ -112,6 +116,7 @@ func pass_turn() -> void:
 		return
 	if not passed_player_indices.has(current_player_index):
 		passed_player_indices.append(current_player_index)
+	table_plays[current_player_index] = {"cards": [], "caption": "Pass", "passed": true}
 	show_feedback("%s passes." % players[current_player_index]["name"])
 	resolve_pass_or_advance()
 
@@ -138,6 +143,7 @@ func run_ai_turn() -> void:
 	if choice.is_empty():
 		if not passed_player_indices.has(current_player_index):
 			passed_player_indices.append(current_player_index)
+		table_plays[current_player_index] = {"cards": [], "caption": "Pass", "passed": true}
 		show_feedback("%s passes." % player["name"])
 		resolve_pass_or_advance()
 		return
@@ -151,8 +157,8 @@ func commit_play(player_index: int, cards: Array) -> void:
 	last_play = analysis
 	last_play_player_index = player_index
 	passed_player_indices.clear()
-	center_cards = cards.duplicate()
 	center_caption = "%s played %d card(s)." % [players[player_index]["name"], cards.size()]
+	table_plays[player_index] = {"cards": cards.duplicate(), "caption": center_caption, "passed": false}
 	remove_cards_from_hand(player_index, cards)
 	finish_player_if_empty(player_index)
 	selected_card_indices.clear()
@@ -207,7 +213,7 @@ func resolve_pass_or_advance() -> void:
 		last_play = {}
 		last_play_player_index = -1
 		passed_player_indices.clear()
-		center_cards.clear()
+		clear_table_plays()
 		center_caption = "%s leads next." % players[current_player_index]["name"]
 		state = GameState.PLAYER_TURN if current_player_index == PLAYER_INDEX else GameState.AI_TURN
 		render_table()
@@ -250,11 +256,16 @@ func render_table() -> void:
 	clear_children(left_hand_layer)
 	clear_children(right_hand_layer)
 	clear_children(center_play_layer)
+	clear_children(bottom_play_layer)
+	clear_children(top_play_layer)
+	clear_children(left_play_layer)
+	clear_children(right_play_layer)
 	render_bottom_hand()
 	render_ai_hand(top_hand_layer, 2, Vector2(386, 112), true)
 	render_ai_hand(left_hand_layer, 1, Vector2(78, 224), false)
 	render_ai_hand(right_hand_layer, 3, Vector2(968, 224), false)
 	render_center_play()
+	render_player_plays()
 
 func render_bottom_hand() -> void:
 	var hand: Array = players[PLAYER_INDEX]["hand"]
@@ -283,10 +294,33 @@ func render_center_play() -> void:
 	label.position = Vector2(400, 244)
 	label.size = Vector2(360, 28)
 	center_play_layer.add_child(label)
-	for i in range(center_cards.size()):
-		var card := make_static_card(center_cards[i])
-		card.position = Vector2(438 + i * 42, 292)
-		center_play_layer.add_child(card)
+
+func render_player_plays() -> void:
+	render_play_area(bottom_play_layer, table_plays[0], Vector2(416, 398))
+	render_play_area(left_play_layer, table_plays[1], Vector2(190, 286))
+	render_play_area(top_play_layer, table_plays[2], Vector2(416, 154))
+	render_play_area(right_play_layer, table_plays[3], Vector2(730, 286))
+
+func render_play_area(layer: Node2D, play_data: Dictionary, start: Vector2) -> void:
+	var label := Label.new()
+	label.text = str(play_data.get("caption", ""))
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.position = start + Vector2(0, -24)
+	label.size = Vector2(260, 22)
+	layer.add_child(label)
+	var cards: Array = play_data.get("cards", [])
+	for i in range(cards.size()):
+		var card := make_static_card(cards[i])
+		card.position = start + Vector2(i * 34, 0)
+		layer.add_child(card)
+
+func clear_table_plays() -> void:
+	table_plays = [
+		{"cards": [], "caption": "", "passed": false},
+		{"cards": [], "caption": "", "passed": false},
+		{"cards": [], "caption": "", "passed": false},
+		{"cards": [], "caption": "", "passed": false}
+	]
 
 func make_card_node(card: Dictionary, card_index: int) -> Control:
 	var button := Button.new()
