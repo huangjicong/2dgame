@@ -47,5 +47,8 @@ static func card_label(card: Dictionary) -> String:
 		return "Red Joker"
 	return "%s%s" % [SUIT_SYMBOLS.get(card["suit"], ""), card["rank"]]
 
+static func suit_symbol(card: Dictionary) -> String:
+	return SUIT_SYMBOLS.get(card["suit"], "")
+
 static func is_red(card: Dictionary) -> bool:
 	return card["suit"] == "H" or card["suit"] == "D" or card["rank"] == "RJ"

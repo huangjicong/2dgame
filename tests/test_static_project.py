@@ -160,11 +160,14 @@ class StaticProjectTests(unittest.TestCase):
         self.assertIn("func make_card_back(count: int) -> Control", script)
         self.assertIn("classic online card room", script)
 
-    def test_guandan_card_faces_put_rank_in_top_left(self) -> None:
+    def test_guandan_card_faces_stack_rank_above_suit(self) -> None:
         script = read("games/guandan/scripts/main.gd")
 
-        self.assertIn("func make_card_face_label(card: Dictionary) -> Label", script)
-        self.assertIn("label.position = Vector2(5, 4)", script)
+        self.assertIn("func make_card_face(card: Dictionary) -> Control", script)
+        self.assertIn("var rank_label := make_card_text_label(str(card[\"rank\"]), card)", script)
+        self.assertIn("rank_label.position = Vector2(5, 3)", script)
+        self.assertIn("var suit_label := make_card_text_label(CardModelLib.suit_symbol(card), card)", script)
+        self.assertIn("suit_label.position = Vector2(5, 24)", script)
         self.assertIn("label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT", script)
         self.assertIn("label.vertical_alignment = VERTICAL_ALIGNMENT_TOP", script)
         self.assertIn("button.text = \"\"", script)

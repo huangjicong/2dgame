@@ -296,7 +296,7 @@ func make_card_node(card: Dictionary, card_index: int) -> Control:
 	button.add_theme_stylebox_override("normal", make_card_style(Color(0.96, 0.93, 0.84), Color(0.82, 0.72, 0.52)))
 	button.add_theme_stylebox_override("hover", make_card_style(Color(1.0, 0.96, 0.86), Color(0.95, 0.82, 0.42)))
 	button.add_theme_stylebox_override("pressed", make_card_style(Color(0.91, 0.88, 0.78), Color(0.95, 0.72, 0.22)))
-	button.add_child(make_card_face_label(card))
+	button.add_child(make_card_face(card))
 	button.pressed.connect(toggle_card_selection.bind(card_index))
 	return button
 
@@ -305,14 +305,26 @@ func make_static_card(card: Dictionary) -> Control:
 	panel.custom_minimum_size = CARD_SIZE
 	panel.size = CARD_SIZE
 	panel.add_theme_stylebox_override("panel", make_card_style(Color(0.96, 0.93, 0.84), Color(0.82, 0.72, 0.52)))
-	panel.add_child(make_card_face_label(card))
+	panel.add_child(make_card_face(card))
 	return panel
 
-func make_card_face_label(card: Dictionary) -> Label:
+func make_card_face(card: Dictionary) -> Control:
+	var face := Control.new()
+	face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	face.size = CARD_SIZE
+	var rank_label := make_card_text_label(str(card["rank"]), card)
+	rank_label.position = Vector2(5, 3)
+	var suit_label := make_card_text_label(CardModelLib.suit_symbol(card), card)
+	suit_label.position = Vector2(5, 24)
+	suit_label.add_theme_font_size_override("font_size", 20)
+	face.add_child(rank_label)
+	face.add_child(suit_label)
+	return face
+
+func make_card_text_label(text: String, card: Dictionary) -> Label:
 	var label := Label.new()
-	label.text = CardModelLib.card_label(card)
-	label.position = Vector2(5, 4)
-	label.size = Vector2(CARD_SIZE.x - 10, 30)
+	label.text = text
+	label.size = Vector2(CARD_SIZE.x - 10, 22)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	label.add_theme_color_override("font_color", Color(0.78, 0.05, 0.05) if CardModelLib.is_red(card) else Color(0.05, 0.05, 0.05))
