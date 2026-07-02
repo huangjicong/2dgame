@@ -58,6 +58,26 @@ class StaticProjectTests(unittest.TestCase):
         self.assertIn("static func beats(candidate: Dictionary, current: Dictionary, level_rank: String) -> bool", script)
         self.assertIn("static func find_hint(hand: Array, last_play: Dictionary, level_rank: String) -> Array", script)
 
+    def test_guandan_card_model_builds_two_decks(self) -> None:
+        script = read("games/guandan/scripts/card_model.gd")
+
+        self.assertIn('const JOKERS := ["BJ", "RJ"]', script)
+        self.assertIn("for deck_index in range(2):", script)
+        self.assertIn('deck.append({"suit": suit, "rank": rank, "deck": deck_index})', script)
+        self.assertIn('deck.append({"suit": "J", "rank": joker, "deck": deck_index})', script)
+        self.assertIn("return sorted", script)
+
+    def test_guandan_rules_recognizes_core_hands(self) -> None:
+        script = read("games/guandan/scripts/guandan_rules.gd")
+
+        self.assertIn("static func is_straight(cards: Array, level_rank: String) -> bool", script)
+        self.assertIn("static func is_pairs_run(cards: Array, level_rank: String) -> bool", script)
+        self.assertIn("static func is_triples_run(cards: Array, level_rank: String) -> bool", script)
+        self.assertIn("static func is_straight_flush(cards: Array, level_rank: String) -> bool", script)
+        self.assertIn("static func count_by_rank(cards: Array) -> Dictionary", script)
+        self.assertIn("HandType.TRIPLE_WITH_PAIR", script)
+        self.assertIn("HandType.JOKER_BOMB", script)
+
     def test_guandan_main_script_contains_game_loop(self) -> None:
         script = read("games/guandan/scripts/main.gd")
 
