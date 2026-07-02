@@ -109,6 +109,39 @@ class StaticProjectTests(unittest.TestCase):
         self.assertIn("func run_ai_turn() -> void", script)
         self.assertIn("func finish_player_if_empty(player_index: int) -> void", script)
 
+    def test_guandan_scene_has_four_seats_and_action_hud(self) -> None:
+        scene = read("games/guandan/scenes/Main.tscn")
+
+        for node_name in [
+            "BottomSeat", "TopSeat", "LeftSeat", "RightSeat",
+            "BottomHandLayer", "TopHandLayer", "LeftHandLayer", "RightHandLayer",
+            "LevelLabel", "TurnLabel", "TeamLabel", "ResultPanel", "ResultLabel"
+        ]:
+            self.assertIn(node_name, scene)
+
+    def test_guandan_main_script_manages_turns_and_ui(self) -> None:
+        script = read("games/guandan/scripts/main.gd")
+
+        for text in [
+            "var players: Array[Dictionary]",
+            "var current_player_index := 0",
+            "var current_level_rank := \"2\"",
+            "var last_play := {}",
+            "var last_play_player_index := -1",
+            "var passed_player_indices: Array[int]",
+            "var finished_order: Array[int]",
+            "var selected_card_indices: Array[int]",
+            "func create_players() -> void",
+            "func render_table() -> void",
+            "func render_bottom_hand() -> void",
+            "func toggle_card_selection(card_index: int) -> void",
+            "func commit_play(player_index: int, cards: Array) -> void",
+            "func remove_cards_from_hand(player_index: int, cards: Array) -> void",
+            "func check_round_over() -> bool",
+            "func show_round_result() -> void"
+        ]:
+            self.assertIn(text, script)
+
     def test_main_scene_references_required_scripts_and_overlays(self) -> None:
         scene = read("games/star_typing_adventure/scenes/Main.tscn")
 

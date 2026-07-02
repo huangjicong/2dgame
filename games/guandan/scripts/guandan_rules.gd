@@ -1,10 +1,12 @@
 class_name GuandanRules
 extends RefCounted
 
+const CardModelLib := preload("res://games/guandan/scripts/card_model.gd")
+
 enum HandType { INVALID, SINGLE, PAIR, TRIPLE, TRIPLE_WITH_PAIR, STRAIGHT, PAIRS_RUN, TRIPLES_RUN, BOMB, STRAIGHT_FLUSH, JOKER_BOMB }
 
 static func analyze(cards: Array, level_rank: String) -> Dictionary:
-	var sorted := CardModel.sort_cards(cards, level_rank)
+	var sorted := CardModelLib.sort_cards(cards, level_rank)
 	var size := sorted.size()
 	if size == 0:
 		return invalid(sorted)
@@ -14,7 +16,7 @@ static func analyze(cards: Array, level_rank: String) -> Dictionary:
 		return hand(HandType.STRAIGHT_FLUSH, sorted, size, highest_sequence_strength(sorted), true)
 	var counts := count_by_rank(sorted)
 	if counts.size() == 1:
-		var strength := CardModel.rank_strength(str(sorted[0]["rank"]), level_rank)
+		var strength := CardModelLib.rank_strength(str(sorted[0]["rank"]), level_rank)
 		if size == 1:
 			return hand(HandType.SINGLE, sorted, 1, strength, false)
 		if size == 2:
@@ -55,7 +57,7 @@ static func has_group_sizes(counts: Dictionary, sizes: Array[int]) -> bool:
 static func grouped_strength(counts: Dictionary, group_size: int, level_rank: String) -> int:
 	for rank in counts:
 		if counts[rank] == group_size:
-			return CardModel.rank_strength(str(rank), level_rank)
+			return CardModelLib.rank_strength(str(rank), level_rank)
 	return -1
 
 static func is_joker_bomb(cards: Array) -> bool:
@@ -90,7 +92,7 @@ static func is_triples_run(cards: Array, level_rank: String) -> bool:
 static func is_straight_flush(cards: Array, level_rank: String) -> bool:
 	if cards.size() < 5:
 		return false
-	var suit := cards[0]["suit"]
+	var suit: String = str(cards[0]["suit"])
 	for card in cards:
 		if card["suit"] != suit:
 			return false
@@ -104,7 +106,7 @@ static func sequence_counts_are(cards: Array, required_count: int) -> bool:
 			return false
 		if rank == "BJ" or rank == "RJ":
 			return false
-		strengths.append(CardModel.natural_sequence_strength(str(rank)))
+		strengths.append(CardModelLib.natural_sequence_strength(str(rank)))
 	strengths.sort()
 	for i in range(1, strengths.size()):
 		if strengths[i] != strengths[i - 1] + 1:
@@ -114,7 +116,7 @@ static func sequence_counts_are(cards: Array, required_count: int) -> bool:
 static func highest_sequence_strength(cards: Array) -> int:
 	var high := -1
 	for card in cards:
-		high = max(high, CardModel.natural_sequence_strength(str(card["rank"])))
+		high = max(high, CardModelLib.natural_sequence_strength(str(card["rank"])))
 	return high
 
 static func can_play(selection: Array, last_play: Dictionary, level_rank: String) -> bool:
@@ -192,7 +194,7 @@ static func is_lower_choice(candidate: Dictionary, current: Dictionary) -> bool:
 	return candidate.main_strength < current.main_strength
 
 static func candidate_combinations(hand_cards: Array) -> Array:
-	var sorted := CardModel.sort_cards(hand_cards, "2")
+	var sorted := CardModelLib.sort_cards(hand_cards, "2")
 	var combos: Array = []
 	var n := sorted.size()
 	for i in range(n):
