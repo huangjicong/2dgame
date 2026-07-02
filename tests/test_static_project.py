@@ -14,7 +14,61 @@ class StaticProjectTests(unittest.TestCase):
         project = read("project.godot")
 
         self.assertIn('config/name="2D Game Collection"', project)
-        self.assertIn('run/main_scene="res://games/number_munch_runner/scenes/Main.tscn"', project)
+        self.assertIn('run/main_scene="res://games/guandan/scenes/Main.tscn"', project)
+
+    def test_project_points_to_guandan_main_scene(self) -> None:
+        project = read("project.godot")
+
+        self.assertIn('run/main_scene="res://games/guandan/scenes/Main.tscn"', project)
+
+    def test_guandan_scene_and_scripts_exist(self) -> None:
+        scene = read("games/guandan/scenes/Main.tscn")
+
+        self.assertIn("res://games/guandan/scripts/main.gd", scene)
+        self.assertIn("TableFelt", scene)
+        self.assertIn("BottomHandLayer", scene)
+        self.assertIn("CenterPlayLayer", scene)
+        self.assertIn("PlayButton", scene)
+        self.assertIn("PassButton", scene)
+        self.assertIn("HintButton", scene)
+        self.assertIn("RestartButton", scene)
+
+        self.assertTrue((ROOT / "games/guandan/scripts/card_model.gd").exists())
+        self.assertTrue((ROOT / "games/guandan/scripts/guandan_rules.gd").exists())
+        self.assertTrue((ROOT / "games/guandan/scripts/ai_player.gd").exists())
+
+    def test_guandan_card_model_api_exists(self) -> None:
+        script = read("games/guandan/scripts/card_model.gd")
+
+        self.assertIn("class_name CardModel", script)
+        self.assertIn("const SUITS", script)
+        self.assertIn("const RANKS", script)
+        self.assertIn("static func build_deck() -> Array[Dictionary]", script)
+        self.assertIn("static func rank_strength(rank: String, level_rank: String) -> int", script)
+        self.assertIn("static func sort_cards(cards: Array, level_rank: String) -> Array", script)
+        self.assertIn("static func card_label(card: Dictionary) -> String", script)
+
+    def test_guandan_rules_api_exists(self) -> None:
+        script = read("games/guandan/scripts/guandan_rules.gd")
+
+        self.assertIn("class_name GuandanRules", script)
+        self.assertIn("enum HandType", script)
+        self.assertIn("static func analyze(cards: Array, level_rank: String) -> Dictionary", script)
+        self.assertIn("static func can_play(selection: Array, last_play: Dictionary, level_rank: String) -> bool", script)
+        self.assertIn("static func beats(candidate: Dictionary, current: Dictionary, level_rank: String) -> bool", script)
+        self.assertIn("static func find_hint(hand: Array, last_play: Dictionary, level_rank: String) -> Array", script)
+
+    def test_guandan_main_script_contains_game_loop(self) -> None:
+        script = read("games/guandan/scripts/main.gd")
+
+        self.assertIn("enum GameState { DEALING, PLAYER_TURN, AI_TURN, TRICK_CLEAR, ROUND_OVER }", script)
+        self.assertIn("func deal_new_round() -> void", script)
+        self.assertIn("func advance_turn() -> void", script)
+        self.assertIn("func play_selected_cards() -> void", script)
+        self.assertIn("func pass_turn() -> void", script)
+        self.assertIn("func apply_hint() -> void", script)
+        self.assertIn("func run_ai_turn() -> void", script)
+        self.assertIn("func finish_player_if_empty(player_index: int) -> void", script)
 
     def test_main_scene_references_required_scripts_and_overlays(self) -> None:
         scene = read("games/star_typing_adventure/scenes/Main.tscn")

@@ -1,0 +1,38 @@
+[gd_scene load_steps=2 format=3 uid="uid://guandan_main"]
+
+[ext_resource type="Script" path="res://games/guandan/scripts/main.gd" id="1_main"]
+
+[node name="Main" type="Node2D"]
+script = ExtResource("1_main")
+
+[node name="TableFelt" type="ColorRect" parent="."]
+offset_right = 1152.0
+offset_bottom = 648.0
+color = Color(0.03, 0.34, 0.18, 1)
+
+[node name="BottomHandLayer" type="Node2D" parent="."]
+
+[node name="CenterPlayLayer" type="Node2D" parent="."]
+
+[node name="ActionBar" type="VBoxContainer" parent="."]
+offset_left = 1030.0
+offset_top = 210.0
+offset_right = 1130.0
+offset_bottom = 410.0
+
+[node name="PlayButton" type="Button" parent="ActionBar"]
+text = "Play"
+
+[node name="PassButton" type="Button" parent="ActionBar"]
+text = "Pass"
+
+[node name="HintButton" type="Button" parent="ActionBar"]
+text = "Hint"
+
+[node name="RestartButton" type="Button" parent="ActionBar"]
+text = "Restart"
+
+[connection signal="pressed" from="ActionBar/PlayButton" to="." method="_on_play_button_pressed"]
+[connection signal="pressed" from="ActionBar/PassButton" to="." method="_on_pass_button_pressed"]
+[connection signal="pressed" from="ActionBar/HintButton" to="." method="_on_hint_button_pressed"]
+[connection signal="pressed" from="ActionBar/RestartButton" to="." method="_on_restart_button_pressed"]
