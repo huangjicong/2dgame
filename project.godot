@@ -14,8 +14,8 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 
 [application]
 
-config/name="Star Typing Adventure"
-run/main_scene="res://games/star_typing_adventure/scenes/Main.tscn"
+config/name="2D Game Collection"
+run/main_scene="res://games/number_munch_runner/scenes/Main.tscn"
 config/features=PackedStringArray("4.7")
 
 [display]

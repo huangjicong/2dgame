@@ -1,0 +1,184 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://games/number_munch_runner/scripts/main.gd" id="1_main"]
+
+[node name="Main" type="Node2D"]
+script = ExtResource("1_main")
+
+[node name="Background" type="ColorRect" parent="."]
+offset_right = 1152.0
+offset_bottom = 648.0
+color = Color(0.0588235, 0.0862745, 0.168627, 1)
+
+[node name="LaneLayer" type="Node2D" parent="."]
+unique_name_in_owner = true
+
+[node name="ItemLayer" type="Node2D" parent="."]
+unique_name_in_owner = true
+
+[node name="PlayerBody" type="ColorRect" parent="."]
+unique_name_in_owner = true
+offset_left = 522.0
+offset_top = 520.0
+offset_right = 630.0
+offset_bottom = 628.0
+color = Color(0.356863, 0.764706, 1, 1)
+
+[node name="PlayerValueLabel" type="Label" parent="PlayerBody"]
+unique_name_in_owner = true
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.027451, 0.109804, 0.192157, 1)
+theme_override_colors/font_outline_color = Color(1, 1, 1, 0.65)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 50
+text = "3"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="UI" type="CanvasLayer" parent="."]
+
+[node name="HUD" type="HBoxContainer" parent="UI"]
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 24.0
+offset_top = 18.0
+offset_right = -24.0
+offset_bottom = 72.0
+grow_horizontal = 2
+theme_override_constants/separation = 28
+
+[node name="ScoreLabel" type="Label" parent="UI/HUD"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(180, 44)
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 28
+text = "Score: 0"
+vertical_alignment = 1
+
+[node name="ValueLabel" type="Label" parent="UI/HUD"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(210, 44)
+theme_override_colors/font_color = Color(0.541176, 0.886275, 1, 1)
+theme_override_font_sizes/font_size = 28
+text = "Number: 3"
+vertical_alignment = 1
+
+[node name="HeartsLabel" type="Label" parent="UI/HUD"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(220, 44)
+theme_override_colors/font_color = Color(1, 0.576471, 0.576471, 1)
+theme_override_font_sizes/font_size = 28
+text = "Hearts: ♥♥♥"
+vertical_alignment = 1
+
+[node name="FeedbackLabel" type="Label" parent="UI"]
+unique_name_in_owner = true
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -220.0
+offset_top = 190.0
+offset_right = 220.0
+offset_bottom = 244.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(1, 0.909804, 0.466667, 1)
+theme_override_colors/font_outline_color = Color(0.0588235, 0.0862745, 0.168627, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 32
+text = "Eat smaller numbers!"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="StartPanel" type="PanelContainer" parent="UI"]
+unique_name_in_owner = true
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -270.0
+offset_top = -175.0
+offset_right = 270.0
+offset_bottom = 165.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="StartVBox" type="VBoxContainer" parent="UI/StartPanel"]
+offset_left = 7.0
+offset_top = 7.0
+offset_right = 533.0
+offset_bottom = 333.0
+theme_override_constants/separation = 18
+alignment = 1
+
+[node name="TitleLabel" type="Label" parent="UI/StartPanel/StartVBox"]
+theme_override_colors/font_color = Color(1, 0.909804, 0.466667, 1)
+theme_override_font_sizes/font_size = 44
+text = "数字吃吃吃"
+horizontal_alignment = 1
+
+[node name="SubtitleLabel" type="Label" parent="UI/StartPanel/StartVBox"]
+theme_override_font_sizes/font_size = 25
+text = "Eat smaller numbers. Dodge bigger numbers."
+horizontal_alignment = 1
+
+[node name="PlayButton" type="Button" parent="UI/StartPanel/StartVBox"]
+custom_minimum_size = Vector2(0, 62)
+theme_override_font_sizes/font_size = 30
+text = "Run"
+
+[node name="ResultsPanel" type="PanelContainer" parent="UI"]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -250.0
+offset_top = -160.0
+offset_right = 250.0
+offset_bottom = 160.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="ResultsVBox" type="VBoxContainer" parent="UI/ResultsPanel"]
+offset_left = 7.0
+offset_top = 7.0
+offset_right = 493.0
+offset_bottom = 313.0
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="ResultsTitleLabel" type="Label" parent="UI/ResultsPanel/ResultsVBox"]
+theme_override_colors/font_color = Color(1, 0.909804, 0.466667, 1)
+theme_override_font_sizes/font_size = 38
+text = "Nice Run!"
+horizontal_alignment = 1
+
+[node name="ResultScoreLabel" type="Label" parent="UI/ResultsPanel/ResultsVBox"]
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 28
+text = "Score: 0"
+horizontal_alignment = 1
+
+[node name="ResultValueLabel" type="Label" parent="UI/ResultsPanel/ResultsVBox"]
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 28
+text = "Biggest Number: 3"
+horizontal_alignment = 1
+
+[node name="RetryButton" type="Button" parent="UI/ResultsPanel/ResultsVBox"]
+custom_minimum_size = Vector2(0, 58)
+theme_override_font_sizes/font_size = 28
+text = "Run Again"
+
+[connection signal="pressed" from="UI/StartPanel/StartVBox/PlayButton" to="." method="_on_play_pressed"]
+[connection signal="pressed" from="UI/ResultsPanel/ResultsVBox/RetryButton" to="." method="_on_retry_pressed"]

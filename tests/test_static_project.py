@@ -13,8 +13,8 @@ class StaticProjectTests(unittest.TestCase):
     def test_project_declares_main_scene(self) -> None:
         project = read("project.godot")
 
-        self.assertIn('config/name="Star Typing Adventure"', project)
-        self.assertIn('run/main_scene="res://games/star_typing_adventure/scenes/Main.tscn"', project)
+        self.assertIn('config/name="2D Game Collection"', project)
+        self.assertIn('run/main_scene="res://games/number_munch_runner/scenes/Main.tscn"', project)
 
     def test_main_scene_references_required_scripts_and_overlays(self) -> None:
         scene = read("games/star_typing_adventure/scenes/Main.tscn")
@@ -81,6 +81,37 @@ class StaticProjectTests(unittest.TestCase):
         self.assertTrue((ROOT / "shared/scenes/.gitkeep").exists())
         self.assertTrue((ROOT / "shared/scripts/.gitkeep").exists())
         self.assertTrue((ROOT / "shared/assets/.gitkeep").exists())
+
+    def test_number_munch_runner_scene_and_scripts_exist(self) -> None:
+        main_scene = read("games/number_munch_runner/scenes/Main.tscn")
+        item_scene = read("games/number_munch_runner/scenes/NumberItem.tscn")
+
+        self.assertIn("res://games/number_munch_runner/scripts/main.gd", main_scene)
+        self.assertIn("StartPanel", main_scene)
+        self.assertIn("ResultsPanel", main_scene)
+        self.assertIn("PlayerBody", main_scene)
+        self.assertIn("LaneLayer", main_scene)
+        self.assertIn("res://games/number_munch_runner/scripts/number_item.gd", item_scene)
+        self.assertIn("ValueLabel", item_scene)
+
+    def test_number_munch_runner_main_script_contains_runner_loop(self) -> None:
+        script = read("games/number_munch_runner/scripts/main.gd")
+
+        self.assertIn("enum GameState { START, PLAYING, RESULTS }", script)
+        self.assertIn("func _unhandled_input(event: InputEvent) -> void", script)
+        self.assertIn("func move_player(direction: int) -> void", script)
+        self.assertIn("func spawn_item() -> void", script)
+        self.assertIn("func resolve_item(item: Node2D) -> void", script)
+        self.assertIn("player_value += item.value", script)
+        self.assertIn("hearts -= 1", script)
+
+    def test_number_item_script_contains_pseudo_3d_motion(self) -> None:
+        script = read("games/number_munch_runner/scripts/number_item.gd")
+
+        self.assertIn("func setup(item_value: int, item_lane: int, item_speed: float) -> void", script)
+        self.assertIn("func advance(delta: float, lane_points: Array[Vector2]) -> bool", script)
+        self.assertIn("func is_ready_to_resolve() -> bool", script)
+        self.assertIn("scale = Vector2.ONE * visual_scale", script)
 
 
 if __name__ == "__main__":
