@@ -142,6 +142,16 @@ class StaticProjectTests(unittest.TestCase):
         ]:
             self.assertIn(text, script)
 
+    def test_guandan_has_feedback_and_card_style_hooks(self) -> None:
+        scene = read("games/guandan/scenes/Main.tscn")
+        script = read("games/guandan/scripts/main.gd")
+
+        self.assertIn("FeedbackLabel", scene)
+        self.assertIn("func show_feedback(message: String) -> void", script)
+        self.assertIn("func make_card_node(card: Dictionary, card_index: int) -> Control", script)
+        self.assertIn("func make_card_back(count: int) -> Control", script)
+        self.assertIn("classic online card room", script)
+
     def test_main_scene_references_required_scripts_and_overlays(self) -> None:
         scene = read("games/star_typing_adventure/scenes/Main.tscn")
 

@@ -5,6 +5,7 @@ enum GameState { DEALING, PLAYER_TURN, AI_TURN, TRICK_CLEAR, ROUND_OVER }
 const CardModelLib := preload("res://games/guandan/scripts/card_model.gd")
 const GuandanRulesLib := preload("res://games/guandan/scripts/guandan_rules.gd")
 const AIPlayerLib := preload("res://games/guandan/scripts/ai_player.gd")
+const TABLE_STYLE_NOTE := "classic online card room"
 const CARD_SIZE := Vector2(54, 76)
 const CARD_SPACING := 30.0
 const PLAYER_INDEX := 0
@@ -293,6 +294,9 @@ func make_card_node(card: Dictionary, card_index: int) -> Control:
 	button.size = CARD_SIZE
 	button.text = CardModelLib.card_label(card)
 	button.add_theme_color_override("font_color", Color(0.78, 0.05, 0.05) if CardModelLib.is_red(card) else Color(0.05, 0.05, 0.05))
+	button.add_theme_stylebox_override("normal", make_card_style(Color(0.96, 0.93, 0.84), Color(0.82, 0.72, 0.52)))
+	button.add_theme_stylebox_override("hover", make_card_style(Color(1.0, 0.96, 0.86), Color(0.95, 0.82, 0.42)))
+	button.add_theme_stylebox_override("pressed", make_card_style(Color(0.91, 0.88, 0.78), Color(0.95, 0.72, 0.22)))
 	button.pressed.connect(toggle_card_selection.bind(card_index))
 	return button
 
@@ -300,6 +304,7 @@ func make_static_card(card: Dictionary) -> Control:
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = CARD_SIZE
 	panel.size = CARD_SIZE
+	panel.add_theme_stylebox_override("panel", make_card_style(Color(0.96, 0.93, 0.84), Color(0.82, 0.72, 0.52)))
 	var label := Label.new()
 	label.text = CardModelLib.card_label(card)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -312,12 +317,24 @@ func make_card_back(count: int) -> Control:
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = CARD_SIZE
 	panel.size = CARD_SIZE
+	panel.add_theme_stylebox_override("panel", make_card_style(Color(0.22, 0.12, 0.48), Color(0.74, 0.62, 0.32)))
 	var label := Label.new()
 	label.text = "%d" % count
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.add_theme_color_override("font_color", Color(0.98, 0.90, 0.62))
 	panel.add_child(label)
 	return panel
+
+func make_card_style(fill: Color, border: Color) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = fill
+	style.border_color = border
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(6)
+	style.content_margin_left = 4
+	style.content_margin_right = 4
+	return style
 
 func toggle_card_selection(card_index: int) -> void:
 	if state != GameState.PLAYER_TURN:
