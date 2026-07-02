@@ -78,6 +78,25 @@ class StaticProjectTests(unittest.TestCase):
         self.assertIn("HandType.TRIPLE_WITH_PAIR", script)
         self.assertIn("HandType.JOKER_BOMB", script)
 
+    def test_guandan_rules_contains_comparison_and_hint_logic(self) -> None:
+        script = read("games/guandan/scripts/guandan_rules.gd")
+
+        self.assertIn("static func comparable_shape(candidate: Dictionary, current: Dictionary) -> bool", script)
+        self.assertIn("static func bomb_strength(hand_data: Dictionary) -> int", script)
+        self.assertIn("candidate.type == HandType.JOKER_BOMB", script)
+        self.assertIn("candidate.type == HandType.STRAIGHT_FLUSH", script)
+        self.assertIn("current.type == HandType.STRAIGHT_FLUSH", script)
+        self.assertIn("candidate.main_strength > current.main_strength", script)
+        self.assertIn("static func candidate_combinations(hand_cards: Array) -> Array", script)
+
+    def test_guandan_ai_prefers_hints_and_avoids_bombs(self) -> None:
+        script = read("games/guandan/scripts/ai_player.gd")
+
+        self.assertIn("class_name AIPlayer", script)
+        self.assertIn("static func choose_play(hand: Array, last_play: Dictionary, level_rank: String) -> Array", script)
+        self.assertIn("GuandanRules.find_hint(hand, last_play, level_rank)", script)
+        self.assertIn("static func choose_opening(hand: Array, level_rank: String) -> Array", script)
+
     def test_guandan_main_script_contains_game_loop(self) -> None:
         script = read("games/guandan/scripts/main.gd")
 

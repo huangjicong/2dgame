@@ -128,11 +128,91 @@ static func can_play(selection: Array, last_play: Dictionary, level_rank: String
 static func beats(candidate: Dictionary, current: Dictionary, level_rank: String) -> bool:
 	if level_rank == "":
 		return false
-	return false
+	if candidate.type == HandType.INVALID:
+		return false
+	if current.is_empty() or current.type == HandType.INVALID:
+		return true
+	if candidate.type == HandType.JOKER_BOMB:
+		return current.type != HandType.JOKER_BOMB
+	if current.type == HandType.JOKER_BOMB:
+		return false
+	if candidate.type == HandType.STRAIGHT_FLUSH and current.type == HandType.BOMB:
+		return current.length <= 5
+	if candidate.type == HandType.BOMB and current.type == HandType.STRAIGHT_FLUSH:
+		return candidate.length >= 6
+	if candidate.is_bomb and current.is_bomb:
+		var candidate_bomb := bomb_strength(candidate)
+		var current_bomb := bomb_strength(current)
+		if candidate_bomb == current_bomb:
+			return candidate.main_strength > current.main_strength
+		return candidate_bomb > current_bomb
+	if candidate.is_bomb and not current.is_bomb:
+		return true
+	if not candidate.is_bomb and current.is_bomb:
+		return false
+	if not comparable_shape(candidate, current):
+		return false
+	return candidate.main_strength > current.main_strength
+
+static func comparable_shape(candidate: Dictionary, current: Dictionary) -> bool:
+	return candidate.type == current.type and candidate.length == current.length
+
+static func bomb_strength(hand_data: Dictionary) -> int:
+	if hand_data.type == HandType.JOKER_BOMB:
+		return 100
+	if hand_data.type == HandType.STRAIGHT_FLUSH:
+		return 6
+	if hand_data.type == HandType.BOMB:
+		return int(hand_data.length)
+	return 0
 
 static func find_hint(hand: Array, last_play: Dictionary, level_rank: String) -> Array:
 	if hand.is_empty() or level_rank == "":
 		return []
-	if last_play.is_empty():
-		return [CardModel.sort_cards(hand, level_rank)[0]]
-	return []
+	var candidates := candidate_combinations(hand)
+	var best: Array = []
+	var best_data := {}
+	for candidate in candidates:
+		var data := analyze(candidate, level_rank)
+		if data.type == HandType.INVALID:
+			continue
+		var legal := last_play.is_empty() or beats(data, last_play, level_rank)
+		if not legal:
+			continue
+		if best.is_empty() or is_lower_choice(data, best_data):
+			best = candidate
+			best_data = data
+	return best
+
+static func is_lower_choice(candidate: Dictionary, current: Dictionary) -> bool:
+	if candidate.is_bomb != current.is_bomb:
+		return not candidate.is_bomb
+	if candidate.length != current.length:
+		return candidate.length < current.length
+	return candidate.main_strength < current.main_strength
+
+static func candidate_combinations(hand_cards: Array) -> Array:
+	var sorted := CardModel.sort_cards(hand_cards, "2")
+	var combos: Array = []
+	var n := sorted.size()
+	for i in range(n):
+		combos.append([sorted[i]])
+	for i in range(n):
+		for j in range(i + 1, n):
+			combos.append([sorted[i], sorted[j]])
+	for i in range(n):
+		for j in range(i + 1, n):
+			for k in range(j + 1, n):
+				combos.append([sorted[i], sorted[j], sorted[k]])
+	for i in range(n):
+		for j in range(i + 1, n):
+			for k in range(j + 1, n):
+				for l in range(k + 1, n):
+					combos.append([sorted[i], sorted[j], sorted[k], sorted[l]])
+	for i in range(n):
+		for j in range(i + 1, n):
+			for k in range(j + 1, n):
+				for l in range(k + 1, n):
+					for m in range(l + 1, n):
+						combos.append([sorted[i], sorted[j], sorted[k], sorted[l], sorted[m]])
+	return combos
