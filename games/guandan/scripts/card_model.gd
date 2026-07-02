@@ -4,7 +4,7 @@ extends RefCounted
 const SUITS := ["S", "H", "C", "D"]
 const RANKS := ["2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K", "A"]
 const JOKERS := ["BJ", "RJ"]
-const SUIT_SYMBOLS := {"S": "S", "H": "H", "C": "C", "D": "D", "J": ""}
+const SUIT_SYMBOLS := {"S": "♠", "H": "♥", "C": "♣", "D": "♦", "J": ""}
 
 static func build_deck() -> Array[Dictionary]:
 	var deck: Array[Dictionary] = []

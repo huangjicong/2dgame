@@ -67,6 +67,14 @@ class StaticProjectTests(unittest.TestCase):
         self.assertIn('deck.append({"suit": "J", "rank": joker, "deck": deck_index})', script)
         self.assertIn("return sorted", script)
 
+    def test_guandan_card_model_uses_real_suit_symbols(self) -> None:
+        script = read("games/guandan/scripts/card_model.gd")
+
+        self.assertIn('"S": "♠"', script)
+        self.assertIn('"H": "♥"', script)
+        self.assertIn('"C": "♣"', script)
+        self.assertIn('"D": "♦"', script)
+
     def test_guandan_rules_recognizes_core_hands(self) -> None:
         script = read("games/guandan/scripts/guandan_rules.gd")
 
