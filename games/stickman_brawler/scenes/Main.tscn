@@ -65,7 +65,7 @@ points = PackedVector2Array(0, -64, 0, -28, -22, -48, 22, -48, 0, -28, -18, 0, 0
 width = 6.0
 default_color = Color(0.03, 0.03, 0.035, 1)
 
-[node name="PoseAnimator" type="Node" parent="Player"]
+[node name="PoseAnimator" type="Node2D" parent="Player"]
 script = ExtResource("3_pose")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Player"]

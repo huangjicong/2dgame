@@ -556,7 +556,7 @@ class StaticProjectTests(unittest.TestCase):
         scene = read("games/stickman_brawler/scenes/Main.tscn")
 
         self.assertIn("res://games/stickman_brawler/scripts/pose_animator.gd", scene)
-        self.assertIn("PoseAnimator", scene)
+        self.assertIn('[node name="PoseAnimator" type="Node2D" parent="Player"]', scene)
         for text in [
             "@onready var pose_animator: StickmanPoseAnimator = get_node_or_null(\"PoseAnimator\")",
             "pose_animator.set_pose(animation_key, facing, velocity, attack_timer)",
@@ -570,6 +570,41 @@ class StaticProjectTests(unittest.TestCase):
             "func apply_death_pose() -> void",
         ]:
             self.assertIn(text, fighter_script + pose_script)
+
+    def test_stickman_fighter_uses_open_game_art_png_frames(self) -> None:
+        script = read("games/stickman_brawler/scripts/fighter.gd")
+
+        expected_frames = [
+            "fighter_Idle_0001.png",
+            "fighter_run_0017.png",
+            "fighter_jump_0043.png",
+            "fighter_hit_0048.png",
+            "fighter_death_0052.png",
+            "fighter_combo_0064.png",
+            "fighter_air_attack_0062.png",
+        ]
+        for frame in expected_frames:
+            self.assertTrue((ROOT / "games/stickman_brawler/assets/fighter" / frame).exists())
+
+        for text in [
+            "const SPRITE_FRAME_DIR := \"res://games/stickman_brawler/assets/fighter/\"",
+            "const SPRITE_ANIMATION_FRAMES",
+            "func load_sprite_pack() -> void",
+            "func build_animation(frames: SpriteFrames, animation_name: String, frame_names: Array, speed: float, loops: bool) -> void",
+            "SPRITE_ANIMATION_FRAMES[\"idle\"]",
+            "SPRITE_ANIMATION_FRAMES[\"run\"]",
+            "SPRITE_ANIMATION_FRAMES[\"attack_light\"]",
+            "SPRITE_ANIMATION_FRAMES[\"attack_heavy\"]",
+            "SPRITE_ANIMATION_FRAMES[\"attack_air\"]",
+            "SPRITE_ANIMATION_FRAMES[\"hurt\"]",
+            "SPRITE_ANIMATION_FRAMES[\"death\"]",
+            "sprite.sprite_frames = frames",
+            "sprite.visible = true",
+            "pose_animator.visible = false",
+            "Image.load_from_file(ProjectSettings.globalize_path(SPRITE_FRAME_DIR + frame_name))",
+            "ImageTexture.create_from_image(image)",
+        ]:
+            self.assertIn(text, script)
 
     def test_stickman_enemy_ai_exposes_decision_api(self) -> None:
         script = read("games/stickman_brawler/scripts/enemy_ai.gd")

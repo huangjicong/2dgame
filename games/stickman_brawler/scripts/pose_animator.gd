@@ -1,4 +1,4 @@
-extends Node
+extends Node2D
 class_name StickmanPoseAnimator
 
 @export var line_color := Color(0.03, 0.03, 0.035, 1.0)

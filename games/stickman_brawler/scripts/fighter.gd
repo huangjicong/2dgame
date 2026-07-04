@@ -24,6 +24,17 @@ const ANIMATIONS := {
 	"hurt": "hurt",
 	"death": "death",
 }
+const SPRITE_FRAME_DIR := "res://games/stickman_brawler/assets/fighter/"
+const SPRITE_ANIMATION_FRAMES := {
+	"idle": ["fighter_Idle_0001.png", "fighter_Idle_0002.png", "fighter_Idle_0003.png", "fighter_Idle_0004.png", "fighter_Idle_0005.png", "fighter_Idle_0006.png", "fighter_Idle_0007.png", "fighter_Idle_0008.png"],
+	"run": ["fighter_run_0017.png", "fighter_run_0018.png", "fighter_run_0019.png", "fighter_run_0020.png", "fighter_run_0021.png", "fighter_run_0022.png", "fighter_run_0023.png", "fighter_run_0024.png"],
+	"jump": ["fighter_jump_0043.png", "fighter_jump_0044.png", "fighter_jump_0045.png", "fighter_jump_0046.png", "fighter_jump_0047.png"],
+	"attack_light": ["fighter_combo_0064.png", "fighter_combo_0065.png", "fighter_combo_0066.png", "fighter_combo_0067.png", "fighter_combo_0068.png", "fighter_combo_0069.png", "fighter_combo_0070.png", "fighter_combo_0071.png", "fighter_combo_0072.png"],
+	"attack_heavy": ["fighter_combo_0073.png", "fighter_combo_0074.png", "fighter_combo_0075.png", "fighter_combo_0076.png", "fighter_combo_0077.png", "fighter_combo_0078.png", "fighter_combo_0079.png", "fighter_combo_0080.png", "fighter_combo_0081.png", "fighter_combo_0082.png"],
+	"attack_air": ["fighter_air_attack_0062.png", "fighter_air_attack_0063.png"],
+	"hurt": ["fighter_hit_0048.png", "fighter_hit_0049.png", "fighter_hit_0050.png", "fighter_hit_0051.png"],
+	"death": ["fighter_death_0052.png", "fighter_death_0053.png", "fighter_death_0054.png", "fighter_death_0055.png", "fighter_death_0056.png", "fighter_death_0057.png", "fighter_death_0058.png", "fighter_death_0059.png", "fighter_death_0060.png", "fighter_death_0061.png"],
+}
 
 @export var is_player := false
 @export var max_health := 100
@@ -52,6 +63,7 @@ var dead := false
 
 func _ready() -> void:
 	health = max_health
+	load_sprite_pack()
 	play_animation("idle")
 
 func _physics_process(delta: float) -> void:
@@ -214,3 +226,43 @@ func is_on_floorish() -> bool:
 func update_visible_pose() -> void:
 	if pose_animator != null:
 		pose_animator.set_pose(current_pose_key, facing, velocity, attack_timer)
+
+func load_sprite_pack() -> void:
+	if sprite == null:
+		return
+	var frames := SpriteFrames.new()
+	build_animation(frames, "idle", SPRITE_ANIMATION_FRAMES["idle"], 9.0, true)
+	build_animation(frames, "run", SPRITE_ANIMATION_FRAMES["run"], 14.0, true)
+	build_animation(frames, "jump", SPRITE_ANIMATION_FRAMES["jump"], 10.0, false)
+	build_animation(frames, "attack_light", SPRITE_ANIMATION_FRAMES["attack_light"], 18.0, false)
+	build_animation(frames, "attack_heavy", SPRITE_ANIMATION_FRAMES["attack_heavy"], 15.0, false)
+	build_animation(frames, "attack_air", SPRITE_ANIMATION_FRAMES["attack_air"], 10.0, false)
+	build_animation(frames, "hurt", SPRITE_ANIMATION_FRAMES["hurt"], 12.0, false)
+	build_animation(frames, "death", SPRITE_ANIMATION_FRAMES["death"], 10.0, false)
+	if frames.has_animation("idle") and frames.get_frame_count("idle") > 0:
+		sprite.sprite_frames = frames
+		sprite.visible = true
+		sprite.centered = true
+		sprite.position = Vector2(0.0, -54.0)
+		sprite.scale = Vector2(0.36, 0.36)
+		if pose_animator != null:
+			pose_animator.visible = false
+		var head := get_node_or_null("Head")
+		if head != null:
+			head.visible = false
+		var body := get_node_or_null("BodyLines")
+		if body != null:
+			body.visible = false
+
+func build_animation(frames: SpriteFrames, animation_name: String, frame_names: Array, speed: float, loops: bool) -> void:
+	if frames.has_animation(animation_name):
+		frames.clear(animation_name)
+	else:
+		frames.add_animation(animation_name)
+	frames.set_animation_speed(animation_name, speed)
+	frames.set_animation_loop(animation_name, loops)
+	for frame_name in frame_names:
+		var image := Image.load_from_file(ProjectSettings.globalize_path(SPRITE_FRAME_DIR + frame_name))
+		if image != null and not image.is_empty():
+			var texture := ImageTexture.create_from_image(image)
+			frames.add_frame(animation_name, texture)
