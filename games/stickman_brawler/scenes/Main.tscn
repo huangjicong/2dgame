@@ -1,8 +1,7 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://games/stickman_brawler/scripts/main.gd" id="1_main"]
 [ext_resource type="Script" path="res://games/stickman_brawler/scripts/fighter.gd" id="2_fighter"]
-[ext_resource type="Texture2D" path="res://games/stickman_brawler/assets/stickman_placeholder.svg" id="3_stickman"]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_player"]
 radius = 18.0
@@ -54,10 +53,16 @@ is_player = true
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="Player"]
 position = Vector2(0, -44)
 
-[node name="FallbackArt" type="Sprite2D" parent="Player"]
-position = Vector2(0, -44)
-scale = Vector2(0.82, 0.82)
-texture = ExtResource("3_stickman")
+[node name="Head" type="Line2D" parent="Player"]
+position = Vector2(0, -74)
+points = PackedVector2Array(10, 0, 7, 7, 0, 10, -7, 7, -10, 0, -7, -7, 0, -10, 7, -7, 10, 0)
+width = 5.0
+default_color = Color(0.03, 0.03, 0.035, 1)
+
+[node name="BodyLines" type="Line2D" parent="Player"]
+points = PackedVector2Array(0, -64, 0, -28, -22, -48, 22, -48, 0, -28, -18, 0, 0, -28, 20, 0)
+width = 6.0
+default_color = Color(0.03, 0.03, 0.035, 1)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Player"]
 position = Vector2(0, -38)

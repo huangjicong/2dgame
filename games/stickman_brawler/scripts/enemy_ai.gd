@@ -1,6 +1,8 @@
 extends Node
 class_name StickmanEnemyAI
 
+const StickmanFighter = preload("res://games/stickman_brawler/scripts/fighter.gd")
+
 enum AIState { IDLE, CHASE, ATTACK, STUNNED, DEAD }
 
 const STANDARD_ATTACK_RANGE := 84.0

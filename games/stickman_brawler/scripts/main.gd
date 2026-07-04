@@ -1,5 +1,8 @@
 extends Node2D
 
+const StickmanFighter = preload("res://games/stickman_brawler/scripts/fighter.gd")
+const StickmanEnemyAI = preload("res://games/stickman_brawler/scripts/enemy_ai.gd")
+
 enum GameState { READY, PLAYING, WAVE_CLEAR, VICTORY, DEFEAT }
 
 const PLAYER_START := Vector2(150.0, 500.0)
@@ -100,6 +103,7 @@ func spawn_enemy(spawn_position: Vector2, elite_enemy: bool) -> StickmanFighter:
 	var sprite := AnimatedSprite2D.new()
 	sprite.name = "AnimatedSprite2D"
 	enemy.add_child(sprite)
+	add_stickman_visual(enemy, Color(0.9, 0.18, 0.16, 1.0) if elite_enemy else Color(0.05, 0.05, 0.055, 1.0))
 	var collision := CollisionShape2D.new()
 	collision.name = "CollisionShape2D"
 	var shape := CapsuleShape2D.new()
@@ -199,3 +203,18 @@ func update_hud() -> void:
 		progress_label.text = "Try again"
 	else:
 		progress_label.text = "Wave %d / %d  KOs %d" % [min(current_wave_index + 1, WAVES.size()), WAVES.size(), defeated_count]
+
+func add_stickman_visual(parent: Node, line_color: Color) -> void:
+	var head := Line2D.new()
+	head.name = "Head"
+	head.position = Vector2(0.0, -74.0)
+	head.points = PackedVector2Array([Vector2(10, 0), Vector2(7, 7), Vector2(0, 10), Vector2(-7, 7), Vector2(-10, 0), Vector2(-7, -7), Vector2(0, -10), Vector2(7, -7), Vector2(10, 0)])
+	head.width = 5.0
+	head.default_color = line_color
+	parent.add_child(head)
+	var body := Line2D.new()
+	body.name = "BodyLines"
+	body.points = PackedVector2Array([Vector2(0, -64), Vector2(0, -28), Vector2(-22, -48), Vector2(22, -48), Vector2(0, -28), Vector2(-18, 0), Vector2(0, -28), Vector2(20, 0)])
+	body.width = 6.0
+	body.default_color = line_color
+	parent.add_child(body)
