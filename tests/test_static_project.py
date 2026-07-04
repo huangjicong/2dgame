@@ -698,6 +698,32 @@ class StaticProjectTests(unittest.TestCase):
         ]:
             self.assertIn(text, script)
 
+    def test_stickman_brawler_allows_larger_explore_space_during_waves(self) -> None:
+        script = read("games/stickman_brawler/scripts/main.gd")
+
+        for text in [
+            "\"explore_left\": STAGE_LEFT",
+            "\"explore_right\": 980.0",
+            "\"progress_gate\": 760.0",
+            "\"explore_left\": 360.0",
+            "\"explore_right\": 1530.0",
+            "\"progress_gate\": 1360.0",
+            "\"explore_left\": 920.0",
+            "\"explore_right\": STAGE_RIGHT",
+            "\"progress_gate\": 1930.0",
+            "var explore_left := STAGE_LEFT",
+            "var explore_right := STAGE_RIGHT",
+            "var progress_gate := STAGE_RIGHT",
+            "explore_left = float(wave[\"explore_left\"])",
+            "explore_right = float(wave[\"explore_right\"])",
+            "progress_gate = float(wave[\"progress_gate\"])",
+            "var right_limit := explore_right",
+            "if not active_enemies.is_empty():",
+            "right_limit = minf(explore_right, progress_gate)",
+            "player.global_position.x = clampf(player.global_position.x, explore_left, right_limit)",
+        ]:
+            self.assertIn(text, script)
+
 
 if __name__ == "__main__":
     unittest.main()

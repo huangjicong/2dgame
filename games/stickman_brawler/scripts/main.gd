@@ -13,20 +13,23 @@ const STAGE_LEFT := 64.0
 const STAGE_RIGHT := 2300.0
 const WAVES := [
 	{
-		"zone_start": 80.0,
-		"zone_end": 650.0,
+		"explore_left": STAGE_LEFT,
+		"explore_right": 980.0,
+		"progress_gate": 760.0,
 		"spawns": [Vector2(560.0, 500.0), Vector2(690.0, 500.0)],
 		"elite": false,
 	},
 	{
-		"zone_start": 640.0,
-		"zone_end": 1210.0,
+		"explore_left": 360.0,
+		"explore_right": 1530.0,
+		"progress_gate": 1360.0,
 		"spawns": [Vector2(1030.0, 500.0), Vector2(1160.0, 500.0), Vector2(1280.0, 500.0)],
 		"elite": false,
 	},
 	{
-		"zone_start": 1200.0,
-		"zone_end": 1780.0,
+		"explore_left": 920.0,
+		"explore_right": STAGE_RIGHT,
+		"progress_gate": 1930.0,
 		"spawns": [Vector2(1620.0, 500.0)],
 		"elite": true,
 	},
@@ -48,8 +51,9 @@ var defeated_count := 0
 var combo_count := 0
 var feedback_timer := 0.0
 var hit_stop_timer := 0.0
-var zone_left := STAGE_LEFT
-var zone_right := STAGE_RIGHT
+var explore_left := STAGE_LEFT
+var explore_right := STAGE_RIGHT
+var progress_gate := STAGE_RIGHT
 
 func _ready() -> void:
 	start_game()
@@ -94,8 +98,9 @@ func spawn_wave() -> void:
 		return
 	state = GameState.PLAYING
 	var wave: Dictionary = WAVES[current_wave_index]
-	zone_left = float(wave["zone_start"])
-	zone_right = float(wave["zone_end"])
+	explore_left = float(wave["explore_left"])
+	explore_right = float(wave["explore_right"])
+	progress_gate = float(wave["progress_gate"])
 	active_enemies.clear()
 	for spawn_position in wave["spawns"]:
 		active_enemies.append(spawn_enemy(spawn_position, bool(wave["elite"])))
@@ -134,9 +139,10 @@ func spawn_enemy(spawn_position: Vector2, elite_enemy: bool) -> StickmanFighter:
 	return enemy
 
 func update_zone_lock() -> void:
-	if active_enemies.is_empty():
-		return
-	player.global_position.x = clampf(player.global_position.x, zone_left, zone_right)
+	var right_limit := explore_right
+	if not active_enemies.is_empty():
+		right_limit = minf(explore_right, progress_gate)
+	player.global_position.x = clampf(player.global_position.x, explore_left, right_limit)
 
 func finish_game(victory: bool) -> void:
 	state = GameState.VICTORY if victory else GameState.DEFEAT
