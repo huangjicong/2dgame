@@ -56,6 +56,8 @@ var invulnerable_timer := 0.0
 var attack_timer := 0.0
 var attack_active_timer := 0.0
 var attack_has_landed := false
+var attack_max_targets := 1
+var attack_hit_targets: Array[StickmanFighter] = []
 var attack_damage := 0
 var attack_range := 0.0
 var attack_knockback := Vector2.ZERO
@@ -100,6 +102,8 @@ func setup_fighter(is_player_controlled: bool, max_health_value: int, move_speed
 	invulnerable_timer = 0.0
 	attack_timer = 0.0
 	attack_active_timer = 0.0
+	attack_max_targets = 1
+	attack_hit_targets.clear()
 	knockdown_chance = 0.0
 	knockdown_timer = 0.0
 	knockdown_recovery_velocity = Vector2.ZERO
@@ -124,16 +128,16 @@ func request_light_attack() -> void:
 	if not can_accept_input():
 		return
 	face_attack_direction()
-	start_attack("attack_light", 14, 76.0, 0.32, 0.16, Vector2(360.0 * facing, -70.0), 0.18)
+	start_attack("attack_light", 14, 76.0, 0.32, 0.16, Vector2(360.0 * facing, -70.0), 0.18, 2)
 
 func request_heavy_attack() -> void:
 	if not can_accept_input():
 		return
 	face_attack_direction()
 	if not is_on_floorish():
-		start_attack("attack_air", 18, 72.0, 0.34, 0.18, Vector2(440.0 * facing, 130.0), 0.34)
+		start_attack("attack_air", 18, 72.0, 0.34, 0.18, Vector2(440.0 * facing, 130.0), 0.34, 2)
 		return
-	start_attack("attack_heavy", 24, 92.0, 0.48, 0.2, Vector2(620.0 * facing, -115.0), 0.55)
+	start_attack("attack_heavy", 24, 92.0, 0.48, 0.2, Vector2(620.0 * facing, -115.0), 0.55, 3)
 
 func receive_hit(amount: int, knockback: Vector2, knockdown_probability: float = 0.0) -> void:
 	if dead or invulnerable_timer > 0.0:
@@ -172,18 +176,21 @@ func set_facing_from_target(target_x: float) -> void:
 	apply_facing()
 
 func apply_attack_to(target: StickmanFighter) -> void:
-	if not attack_is_active() or attack_has_landed or not target.is_alive():
+	if not attack_is_active() or not target.is_alive():
+		return
+	if attack_hit_targets.has(target) or attack_hit_targets.size() >= attack_max_targets:
 		return
 	var hit_center := global_position + Vector2(attack_origin.x * facing, attack_origin.y)
 	var target_center := target.global_position + Vector2(0.0, -36.0)
 	if hit_center.distance_to(target_center) <= attack_range + target.body_radius:
 		attack_has_landed = true
+		attack_hit_targets.append(target)
 		target.receive_hit(roundi(float(attack_damage) * damage_multiplier), attack_knockback, knockdown_chance)
 
 func attack_is_active() -> bool:
 	return attack_active_timer > 0.0 and current_attack_name != ""
 
-func start_attack(attack_name: String, damage_value: int, range_value: float, duration: float, active_duration: float, knockback: Vector2, knockdown_probability: float) -> void:
+func start_attack(attack_name: String, damage_value: int, range_value: float, duration: float, active_duration: float, knockback: Vector2, knockdown_probability: float, max_targets: int) -> void:
 	current_attack_name = attack_name
 	attack_damage = damage_value
 	attack_range = range_value
@@ -191,7 +198,9 @@ func start_attack(attack_name: String, damage_value: int, range_value: float, du
 	attack_active_timer = active_duration
 	attack_knockback = knockback
 	knockdown_chance = knockdown_probability
+	attack_max_targets = max_targets
 	attack_has_landed = false
+	attack_hit_targets.clear()
 	play_animation(attack_name)
 	attack_started.emit(attack_name)
 
@@ -209,6 +218,7 @@ func update_timers(delta: float) -> void:
 			var finished_attack := current_attack_name
 			current_attack_name = ""
 			knockdown_chance = 0.0
+			attack_hit_targets.clear()
 			attack_finished.emit(finished_attack)
 	else:
 		attack_active_timer = 0.0

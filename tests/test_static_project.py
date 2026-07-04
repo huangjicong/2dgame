@@ -619,9 +619,9 @@ class StaticProjectTests(unittest.TestCase):
             "var last_input_direction := 1.0",
             "func request_light_attack() -> void",
             "face_attack_direction()",
-            "start_attack(\"attack_light\", 14, 76.0, 0.32, 0.16, Vector2(360.0 * facing, -70.0), 0.18)",
-            "start_attack(\"attack_heavy\", 24, 92.0, 0.48, 0.2, Vector2(620.0 * facing, -115.0), 0.55)",
-            "start_attack(\"attack_air\", 18, 72.0, 0.34, 0.18, Vector2(440.0 * facing, 130.0), 0.34)",
+            "start_attack(\"attack_light\", 14, 76.0, 0.32, 0.16, Vector2(360.0 * facing, -70.0), 0.18, 2)",
+            "start_attack(\"attack_heavy\", 24, 92.0, 0.48, 0.2, Vector2(620.0 * facing, -115.0), 0.55, 3)",
+            "start_attack(\"attack_air\", 18, 72.0, 0.34, 0.18, Vector2(440.0 * facing, 130.0), 0.34, 2)",
             "func receive_hit(amount: int, knockback: Vector2, knockdown_probability: float = 0.0) -> void",
             "if health > 0 and randf() < knockdown_probability:",
             "enter_knockdown(knockback)",
@@ -639,6 +639,24 @@ class StaticProjectTests(unittest.TestCase):
             "state = AIState.KNOCKED_DOWN",
         ]:
             self.assertIn(text, ai_script)
+
+    def test_stickman_player_attacks_can_hit_multiple_targets(self) -> None:
+        script = read("games/stickman_brawler/scripts/fighter.gd")
+
+        for text in [
+            "var attack_max_targets := 1",
+            "var attack_hit_targets: Array[StickmanFighter] = []",
+            "start_attack(\"attack_light\", 14, 76.0, 0.32, 0.16, Vector2(360.0 * facing, -70.0), 0.18, 2)",
+            "start_attack(\"attack_heavy\", 24, 92.0, 0.48, 0.2, Vector2(620.0 * facing, -115.0), 0.55, 3)",
+            "start_attack(\"attack_air\", 18, 72.0, 0.34, 0.18, Vector2(440.0 * facing, 130.0), 0.34, 2)",
+            "func start_attack(attack_name: String, damage_value: int, range_value: float, duration: float, active_duration: float, knockback: Vector2, knockdown_probability: float, max_targets: int) -> void",
+            "attack_max_targets = max_targets",
+            "attack_hit_targets.clear()",
+            "attack_hit_targets.has(target)",
+            "attack_hit_targets.size() >= attack_max_targets",
+            "attack_hit_targets.append(target)",
+        ]:
+            self.assertIn(text, script)
 
     def test_stickman_enemy_ai_exposes_decision_api(self) -> None:
         script = read("games/stickman_brawler/scripts/enemy_ai.gd")
