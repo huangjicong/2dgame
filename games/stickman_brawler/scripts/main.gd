@@ -1,0 +1,201 @@
+extends Node2D
+
+enum GameState { READY, PLAYING, WAVE_CLEAR, VICTORY, DEFEAT }
+
+const PLAYER_START := Vector2(150.0, 500.0)
+const CAMERA_MIN_X := 576.0
+const CAMERA_MAX_X := 1850.0
+const STAGE_LEFT := 64.0
+const STAGE_RIGHT := 2300.0
+const WAVES := [
+	{
+		"zone_start": 80.0,
+		"zone_end": 650.0,
+		"spawns": [Vector2(560.0, 500.0), Vector2(690.0, 500.0)],
+		"elite": false,
+	},
+	{
+		"zone_start": 640.0,
+		"zone_end": 1210.0,
+		"spawns": [Vector2(1030.0, 500.0), Vector2(1160.0, 500.0), Vector2(1280.0, 500.0)],
+		"elite": false,
+	},
+	{
+		"zone_start": 1200.0,
+		"zone_end": 1780.0,
+		"spawns": [Vector2(1620.0, 500.0)],
+		"elite": true,
+	},
+]
+
+@onready var player: StickmanFighter = %Player
+@onready var enemy_container: Node2D = %EnemyContainer
+@onready var camera: Camera2D = %Camera2D
+@onready var health_bar: ProgressBar = %HealthBar
+@onready var progress_label: Label = %ProgressLabel
+@onready var feedback_label: Label = %FeedbackLabel
+@onready var result_panel: Control = %ResultPanel
+@onready var result_label: Label = %ResultLabel
+
+var state: GameState = GameState.READY
+var current_wave_index := 0
+var active_enemies: Array[StickmanFighter] = []
+var defeated_count := 0
+var combo_count := 0
+var feedback_timer := 0.0
+var zone_left := STAGE_LEFT
+var zone_right := STAGE_RIGHT
+
+func _ready() -> void:
+	start_game()
+
+func _process(delta: float) -> void:
+	if state == GameState.PLAYING:
+		handle_player_input()
+		update_enemy_ai(delta)
+		resolve_attacks()
+		update_zone_lock()
+		update_camera()
+		if not player.is_alive():
+			finish_game(false)
+	feedback_timer = maxf(0.0, feedback_timer - delta)
+	if feedback_timer <= 0.0 and state == GameState.PLAYING:
+		feedback_label.text = ""
+	update_hud()
+
+func start_game() -> void:
+	state = GameState.PLAYING
+	current_wave_index = 0
+	defeated_count = 0
+	combo_count = 0
+	feedback_timer = 0.0
+	player.global_position = PLAYER_START
+	player.velocity = Vector2.ZERO
+	player.setup_fighter(true, 120, 360.0, 1.0)
+	result_panel.visible = false
+	clear_enemies()
+	spawn_wave()
+	update_hud()
+
+func spawn_wave() -> void:
+	if current_wave_index >= WAVES.size():
+		finish_game(true)
+		return
+	state = GameState.PLAYING
+	var wave: Dictionary = WAVES[current_wave_index]
+	zone_left = float(wave["zone_start"])
+	zone_right = float(wave["zone_end"])
+	active_enemies.clear()
+	for spawn_position in wave["spawns"]:
+		active_enemies.append(spawn_enemy(spawn_position, bool(wave["elite"])))
+	feedback_label.text = "Wave %d" % (current_wave_index + 1)
+	feedback_timer = 1.0
+
+func spawn_enemy(spawn_position: Vector2, elite_enemy: bool) -> StickmanFighter:
+	var enemy := StickmanFighter.new()
+	enemy.name = "EliteEnemy" if elite_enemy else "Enemy"
+	enemy.global_position = spawn_position
+	enemy.scale = Vector2(1.18, 1.18) if elite_enemy else Vector2.ONE
+	enemy.modulate = Color(0.9, 0.18, 0.16, 1.0) if elite_enemy else Color(0.16, 0.18, 0.2, 1.0)
+	var sprite := AnimatedSprite2D.new()
+	sprite.name = "AnimatedSprite2D"
+	enemy.add_child(sprite)
+	var collision := CollisionShape2D.new()
+	collision.name = "CollisionShape2D"
+	var shape := CapsuleShape2D.new()
+	shape.radius = 18.0
+	shape.height = 74.0
+	collision.shape = shape
+	collision.position = Vector2(0.0, -38.0)
+	enemy.add_child(collision)
+	enemy_container.add_child(enemy)
+	enemy.setup_fighter(false, 125 if elite_enemy else 55, 265.0 if elite_enemy else 235.0, 1.25 if elite_enemy else 0.8)
+	enemy.died.connect(_on_enemy_died)
+	var ai := StickmanEnemyAI.new()
+	ai.name = "EnemyAI"
+	enemy.add_child(ai)
+	ai.setup(enemy, player, elite_enemy)
+	ai.set_active(true)
+	return enemy
+
+func update_zone_lock() -> void:
+	if active_enemies.is_empty():
+		return
+	player.global_position.x = clampf(player.global_position.x, zone_left, zone_right)
+
+func finish_game(victory: bool) -> void:
+	state = GameState.VICTORY if victory else GameState.DEFEAT
+	result_panel.visible = true
+	result_label.text = "Victory" if victory else "Defeat"
+	feedback_label.text = "Press R to restart"
+
+func restart_game() -> void:
+	start_game()
+
+func handle_player_input() -> void:
+	var direction := 0.0
+	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
+		direction -= 1.0
+	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
+		direction += 1.0
+	player.request_move(direction)
+	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_SPACE):
+		player.request_jump()
+	if Input.is_key_pressed(KEY_J):
+		player.request_light_attack()
+	if Input.is_key_pressed(KEY_K):
+		player.request_heavy_attack()
+	if Input.is_key_pressed(KEY_R) and state != GameState.PLAYING:
+		restart_game()
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_R:
+			restart_game()
+
+func _on_enemy_died(fighter: StickmanFighter) -> void:
+	active_enemies.erase(fighter)
+	defeated_count += 1
+	combo_count += 1
+	feedback_label.text = "KO x%d" % combo_count
+	feedback_timer = 1.2
+	if active_enemies.is_empty():
+		current_wave_index += 1
+		if current_wave_index >= WAVES.size():
+			finish_game(true)
+		else:
+			state = GameState.WAVE_CLEAR
+			call_deferred("spawn_wave")
+
+func clear_enemies() -> void:
+	for child in enemy_container.get_children():
+		child.queue_free()
+	active_enemies.clear()
+
+func update_enemy_ai(delta: float) -> void:
+	for enemy in active_enemies:
+		if enemy == null:
+			continue
+		var ai := enemy.get_node_or_null("EnemyAI")
+		if ai is StickmanEnemyAI:
+			ai.update_ai(delta)
+
+func resolve_attacks() -> void:
+	for enemy in active_enemies:
+		if enemy == null or not enemy.is_alive():
+			continue
+		player.apply_attack_to(enemy)
+		enemy.apply_attack_to(player)
+
+func update_camera() -> void:
+	camera.global_position.x = clampf(player.global_position.x + 260.0, CAMERA_MIN_X, CAMERA_MAX_X)
+
+func update_hud() -> void:
+	health_bar.max_value = player.max_health
+	health_bar.value = player.health
+	if state == GameState.VICTORY:
+		progress_label.text = "Stage clear"
+	elif state == GameState.DEFEAT:
+		progress_label.text = "Try again"
+	else:
+		progress_label.text = "Wave %d / %d  KOs %d" % [min(current_wave_index + 1, WAVES.size()), WAVES.size(), defeated_count]

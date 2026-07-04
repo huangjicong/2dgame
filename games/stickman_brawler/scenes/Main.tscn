@@ -1,0 +1,155 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://games/stickman_brawler/scripts/main.gd" id="1_main"]
+[ext_resource type="Script" path="res://games/stickman_brawler/scripts/fighter.gd" id="2_fighter"]
+[ext_resource type="Texture2D" path="res://games/stickman_brawler/assets/stickman_placeholder.svg" id="3_stickman"]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_player"]
+radius = 18.0
+height = 74.0
+
+[node name="Main" type="Node2D"]
+script = ExtResource("1_main")
+
+[node name="Background" type="ColorRect" parent="."]
+offset_right = 2400.0
+offset_bottom = 648.0
+color = Color(0.0784314, 0.0823529, 0.0941176, 1)
+
+[node name="SkyBand" type="ColorRect" parent="."]
+offset_top = 88.0
+offset_right = 2400.0
+offset_bottom = 360.0
+color = Color(0.215686, 0.301961, 0.388235, 1)
+
+[node name="FarCity" type="Line2D" parent="."]
+points = PackedVector2Array(0, 360, 120, 300, 250, 340, 420, 260, 620, 350, 760, 285, 940, 340, 1160, 250, 1380, 345, 1590, 300, 1830, 355, 2080, 270, 2400, 340)
+width = 52.0
+default_color = Color(0.117647, 0.137255, 0.160784, 1)
+
+[node name="Ground" type="ColorRect" parent="."]
+offset_top = 520.0
+offset_right = 2400.0
+offset_bottom = 648.0
+color = Color(0.141176, 0.14902, 0.145098, 1)
+
+[node name="GroundLine" type="Line2D" parent="."]
+points = PackedVector2Array(0, 500, 2400, 500)
+width = 5.0
+default_color = Color(0.929412, 0.870588, 0.568627, 1)
+
+[node name="Camera2D" type="Camera2D" parent="."]
+unique_name_in_owner = true
+position = Vector2(576, 324)
+enabled = true
+position_smoothing_enabled = true
+position_smoothing_speed = 7.0
+
+[node name="Player" type="CharacterBody2D" parent="."]
+unique_name_in_owner = true
+position = Vector2(150, 500)
+script = ExtResource("2_fighter")
+is_player = true
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="Player"]
+position = Vector2(0, -44)
+
+[node name="FallbackArt" type="Sprite2D" parent="Player"]
+position = Vector2(0, -44)
+scale = Vector2(0.82, 0.82)
+texture = ExtResource("3_stickman")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Player"]
+position = Vector2(0, -38)
+shape = SubResource("CapsuleShape2D_player")
+
+[node name="EnemyContainer" type="Node2D" parent="."]
+unique_name_in_owner = true
+
+[node name="UI" type="CanvasLayer" parent="."]
+
+[node name="HUD" type="HBoxContainer" parent="UI"]
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 24.0
+offset_top = 18.0
+offset_right = -24.0
+offset_bottom = 66.0
+grow_horizontal = 2
+theme_override_constants/separation = 18
+
+[node name="HealthLabel" type="Label" parent="UI/HUD"]
+custom_minimum_size = Vector2(86, 36)
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 24
+text = "HP"
+vertical_alignment = 1
+
+[node name="HealthBar" type="ProgressBar" parent="UI/HUD"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(260, 30)
+max_value = 120.0
+value = 120.0
+show_percentage = false
+
+[node name="ProgressLabel" type="Label" parent="UI/HUD"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(360, 36)
+theme_override_colors/font_color = Color(0.921569, 0.956863, 1, 1)
+theme_override_font_sizes/font_size = 24
+text = "Wave 1 / 3"
+vertical_alignment = 1
+
+[node name="FeedbackLabel" type="Label" parent="UI"]
+unique_name_in_owner = true
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -220.0
+offset_top = -210.0
+offset_right = 220.0
+offset_bottom = -160.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(1, 0.835294, 0.341176, 1)
+theme_override_colors/font_outline_color = Color(0.05, 0.05, 0.055, 1)
+theme_override_constants/outline_size = 7
+theme_override_font_sizes/font_size = 34
+text = "Wave 1"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ResultPanel" type="PanelContainer" parent="UI"]
+unique_name_in_owner = true
+visible = false
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -190.0
+offset_top = -82.0
+offset_right = 190.0
+offset_bottom = 82.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="ResultBox" type="VBoxContainer" parent="UI/ResultPanel"]
+theme_override_constants/separation = 12
+
+[node name="ResultLabel" type="Label" parent="UI/ResultPanel/ResultBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(340, 52)
+theme_override_font_sizes/font_size = 34
+text = "Victory"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="RestartLabel" type="Label" parent="UI/ResultPanel/ResultBox"]
+custom_minimum_size = Vector2(340, 38)
+theme_override_font_sizes/font_size = 20
+text = "Press R"
+horizontal_alignment = 1
+vertical_alignment = 1

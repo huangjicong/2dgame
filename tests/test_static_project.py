@@ -566,6 +566,31 @@ class StaticProjectTests(unittest.TestCase):
         ]:
             self.assertIn(text, script)
 
+    def test_stickman_brawler_scene_and_main_flow_exist(self) -> None:
+        scene = read("games/stickman_brawler/scenes/Main.tscn")
+        script = read("games/stickman_brawler/scripts/main.gd")
+
+        self.assertIn("res://games/stickman_brawler/scripts/main.gd", scene)
+        self.assertIn("Player", scene)
+        self.assertIn("EnemyContainer", scene)
+        self.assertIn("HealthBar", scene)
+        self.assertIn("ProgressLabel", scene)
+        self.assertIn("ResultPanel", scene)
+
+        for text in [
+            "enum GameState { READY, PLAYING, WAVE_CLEAR, VICTORY, DEFEAT }",
+            "const WAVES",
+            "func start_game() -> void",
+            "func spawn_wave() -> void",
+            "func spawn_enemy(spawn_position: Vector2, elite_enemy: bool) -> StickmanFighter",
+            "func update_zone_lock() -> void",
+            "func finish_game(victory: bool) -> void",
+            "func restart_game() -> void",
+            "func handle_player_input() -> void",
+            "func _on_enemy_died(fighter: StickmanFighter) -> void"
+        ]:
+            self.assertIn(text, script)
+
 
 if __name__ == "__main__":
     unittest.main()
