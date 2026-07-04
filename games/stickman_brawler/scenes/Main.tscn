@@ -12,31 +12,39 @@ height = 74.0
 script = ExtResource("1_main")
 
 [node name="Background" type="ColorRect" parent="."]
+visible = false
 offset_right = 2400.0
 offset_bottom = 648.0
 color = Color(0.0784314, 0.0823529, 0.0941176, 1)
 
 [node name="SkyBand" type="ColorRect" parent="."]
+visible = false
 offset_top = 88.0
 offset_right = 2400.0
 offset_bottom = 360.0
 color = Color(0.215686, 0.301961, 0.388235, 1)
 
 [node name="FarCity" type="Line2D" parent="."]
+visible = false
 points = PackedVector2Array(0, 360, 120, 300, 250, 340, 420, 260, 620, 350, 760, 285, 940, 340, 1160, 250, 1380, 345, 1590, 300, 1830, 355, 2080, 270, 2400, 340)
 width = 52.0
 default_color = Color(0.117647, 0.137255, 0.160784, 1)
 
 [node name="Ground" type="ColorRect" parent="."]
+visible = false
 offset_top = 520.0
 offset_right = 2400.0
 offset_bottom = 648.0
 color = Color(0.141176, 0.14902, 0.145098, 1)
 
 [node name="GroundLine" type="Line2D" parent="."]
+visible = false
 points = PackedVector2Array(0, 500, 2400, 500)
 width = 5.0
 default_color = Color(0.929412, 0.870588, 0.568627, 1)
+
+[node name="OpenGameArtStage" type="Node2D" parent="."]
+unique_name_in_owner = true
 
 [node name="Camera2D" type="Camera2D" parent="."]
 unique_name_in_owner = true
@@ -76,6 +84,9 @@ shape = SubResource("CapsuleShape2D_player")
 unique_name_in_owner = true
 
 [node name="MusicPlayer" type="AudioStreamPlayer" parent="."]
+unique_name_in_owner = true
+
+[node name="HitAudioPlayer" type="AudioStreamPlayer" parent="."]
 unique_name_in_owner = true
 
 [node name="UI" type="CanvasLayer" parent="."]

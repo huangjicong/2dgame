@@ -6,7 +6,14 @@ const StickmanPoseAnimator = preload("res://games/stickman_brawler/scripts/pose_
 
 enum GameState { READY, PLAYING, WAVE_CLEAR, VICTORY, DEFEAT }
 
-const BATTLE_MUSIC_PATH := "res://games/stickman_brawler/assets/music/fight_looped.wav"
+const BATTLE_MUSIC_PATH := "res://games/stickman_brawler/assets/music/fight_looped.ogg"
+const PUNCH_SFX_PATHS := [
+	"res://games/stickman_brawler/assets/music/punch/qubodupPunch01.ogg",
+	"res://games/stickman_brawler/assets/music/punch/qubodupPunch02.ogg",
+	"res://games/stickman_brawler/assets/music/punch/qubodupPunch03.ogg",
+]
+const STAGE_ASSET_DIR := "res://games/stickman_brawler/assets/stage/"
+const PLAYER_MAX_LIVES := 3
 const PLAYER_START := Vector2(150.0, 500.0)
 const CAMERA_MIN_X := 576.0
 const CAMERA_MAX_X := 1850.0
@@ -44,27 +51,36 @@ const WAVES := [
 @onready var feedback_label: Label = %FeedbackLabel
 @onready var result_panel: Control = %ResultPanel
 @onready var result_label: Label = %ResultLabel
+@onready var stage_art: Node2D = %OpenGameArtStage
 @onready var music_player: AudioStreamPlayer = %MusicPlayer
+@onready var hit_audio_player: AudioStreamPlayer = %HitAudioPlayer
 
 var state: GameState = GameState.READY
 var current_wave_index := 0
 var active_enemies: Array[StickmanFighter] = []
 var defeated_count := 0
 var combo_count := 0
+var player_lives := PLAYER_MAX_LIVES
 var feedback_timer := 0.0
 var hit_stop_timer := 0.0
 var explore_left := STAGE_LEFT
 var explore_right := STAGE_RIGHT
 var progress_gate := STAGE_RIGHT
+var punch_sfx_streams: Array[AudioStream] = []
 
 func _ready() -> void:
+	setup_stage_art()
 	setup_music()
+	setup_hit_sfx()
 	start_game()
 
 func _exit_tree() -> void:
 	if music_player != null:
 		music_player.stop()
 		music_player.stream = null
+	if hit_audio_player != null:
+		hit_audio_player.stop()
+		hit_audio_player.stream = null
 
 func _process(delta: float) -> void:
 	if hit_stop_timer > 0.0:
@@ -78,7 +94,7 @@ func _process(delta: float) -> void:
 		update_zone_lock()
 		update_camera()
 		if not player.is_alive():
-			finish_game(false)
+			handle_player_life_lost()
 	feedback_timer = maxf(0.0, feedback_timer - delta)
 	if feedback_timer <= 0.0 and state == GameState.PLAYING:
 		feedback_label.text = ""
@@ -89,6 +105,7 @@ func start_game() -> void:
 	current_wave_index = 0
 	defeated_count = 0
 	combo_count = 0
+	player_lives = PLAYER_MAX_LIVES
 	feedback_timer = 0.0
 	hit_stop_timer = 0.0
 	Engine.time_scale = 1.0
@@ -106,12 +123,55 @@ func should_play_music() -> bool:
 	return DisplayServer.get_name() != "headless"
 
 func setup_music() -> void:
+	AudioServer.set_bus_mute(0, false)
+	AudioServer.set_bus_volume_db(0, 0.0)
 	var battle_music := ResourceLoader.load(BATTLE_MUSIC_PATH)
-	if battle_music is AudioStreamWAV:
-		battle_music.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	if battle_music is AudioStreamOggVorbis:
+		battle_music.loop = true
 	if battle_music is AudioStream:
 		music_player.stream = battle_music
-		music_player.volume_db = -11.0
+		music_player.volume_db = -2.0
+
+func setup_hit_sfx() -> void:
+	punch_sfx_streams.clear()
+	for path in PUNCH_SFX_PATHS:
+		var stream := ResourceLoader.load(path)
+		if stream is AudioStream:
+			punch_sfx_streams.append(stream)
+	hit_audio_player.volume_db = -1.0
+
+func play_hit_sfx() -> void:
+	if not should_play_music() or punch_sfx_streams.is_empty():
+		return
+	hit_audio_player.stop()
+	hit_audio_player.stream = punch_sfx_streams.pick_random()
+	hit_audio_player.volume_db = -1.0
+	hit_audio_player.play()
+
+func setup_stage_art() -> void:
+	for child in stage_art.get_children():
+		child.queue_free()
+	add_stage_sprite("back.png", Vector2(0.0, 88.0), Vector2(7.5, 7.5), -30)
+	add_stage_sprite("tileset.png", Vector2(0.0, 470.0), Vector2(7.5, 7.5), -20)
+	add_stage_sprite("fore.png", Vector2(0.0, 350.0), Vector2(7.5, 7.5), -10)
+	add_stage_sprite("props/car.png", Vector2(1170.0, 426.0), Vector2(4.0, 4.0), -5)
+	add_stage_sprite("props/barrel.png", Vector2(520.0, 458.0), Vector2(3.0, 3.0), -4)
+	add_stage_sprite("props/hydrant.png", Vector2(1760.0, 462.0), Vector2(3.4, 3.4), -4)
+
+func add_stage_sprite(asset_name: String, position_value: Vector2, scale_value: Vector2, z_index_value: int) -> Sprite2D:
+	var image := Image.load_from_file(ProjectSettings.globalize_path(STAGE_ASSET_DIR + asset_name))
+	if image == null:
+		push_warning("Could not load stage asset: %s" % asset_name)
+		return null
+	var sprite := Sprite2D.new()
+	sprite.name = asset_name.get_file().get_basename()
+	sprite.texture = ImageTexture.create_from_image(image)
+	sprite.centered = false
+	sprite.position = position_value
+	sprite.scale = scale_value
+	sprite.z_index = z_index_value
+	stage_art.add_child(sprite)
+	return sprite
 
 func spawn_wave() -> void:
 	if current_wave_index >= WAVES.size():
@@ -212,6 +272,7 @@ func _on_enemy_died(fighter: StickmanFighter) -> void:
 func _on_enemy_damaged(amount: int) -> void:
 	feedback_label.text = "Hit -%d" % amount
 	feedback_timer = 0.35
+	play_hit_sfx()
 	apply_hit_stop(0.045)
 
 func _on_enemy_knocked_down(fighter: StickmanFighter) -> void:
@@ -250,7 +311,21 @@ func update_hud() -> void:
 	elif state == GameState.DEFEAT:
 		progress_label.text = "Try again"
 	else:
-		progress_label.text = "Wave %d / %d  KOs %d" % [min(current_wave_index + 1, WAVES.size()), WAVES.size(), defeated_count]
+		progress_label.text = "Lives %d  Wave %d / %d  KOs %d" % [player_lives, min(current_wave_index + 1, WAVES.size()), WAVES.size(), defeated_count]
+
+func handle_player_life_lost() -> void:
+	player_lives -= 1
+	if player_lives <= 0:
+		finish_game(false)
+		return
+	revive_player()
+
+func revive_player() -> void:
+	player.setup_fighter(true, 120, 360.0, 1.0)
+	player.global_position = Vector2(clampf(player.global_position.x, explore_left + 80.0, explore_right - 120.0), PLAYER_START.y)
+	player.velocity = Vector2.ZERO
+	feedback_label.text = "Lives %d" % player_lives
+	feedback_timer = 1.0
 
 func add_stickman_visual(parent: Node, line_color: Color) -> void:
 	var head := Line2D.new()

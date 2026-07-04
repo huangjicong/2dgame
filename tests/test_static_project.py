@@ -527,17 +527,37 @@ class StaticProjectTests(unittest.TestCase):
         self.assertIn("CC0", asset_note)
         self.assertTrue((ROOT / "games/stickman_brawler/assets/stickman_placeholder.svg").exists())
 
+    def test_stickman_brawler_background_and_sfx_sources_are_documented(self) -> None:
+        asset_note = read("games/stickman_brawler/assets/ASSET_SOURCE.md")
+
+        self.assertIn("Streets of Fight", asset_note)
+        self.assertIn("https://opengameart.org/content/streets-of-fight", asset_note)
+        self.assertIn("music/punch/qubodupPunch01.ogg", asset_note)
+        self.assertIn("https://opengameart.org/content/punch", asset_note)
+        self.assertTrue((ROOT / "games/stickman_brawler/assets/stage/back.png").exists())
+        self.assertTrue((ROOT / "games/stickman_brawler/assets/stage/fore.png").exists())
+        self.assertTrue((ROOT / "games/stickman_brawler/assets/stage/tileset.png").exists())
+        self.assertTrue((ROOT / "games/stickman_brawler/assets/stage/props/car.png").exists())
+        self.assertTrue((ROOT / "games/stickman_brawler/assets/stage/props/barrel.png").exists())
+        self.assertTrue((ROOT / "games/stickman_brawler/assets/stage/props/hydrant.png").exists())
+        self.assertTrue((ROOT / "games/stickman_brawler/assets/music/punch/qubodupPunch01.ogg").exists())
+        self.assertTrue((ROOT / "games/stickman_brawler/assets/music/punch/qubodupPunch02.ogg").exists())
+        self.assertTrue((ROOT / "games/stickman_brawler/assets/music/punch/qubodupPunch03.ogg").exists())
+
     def test_stickman_brawler_music_source_is_documented(self) -> None:
         asset_note = read("games/stickman_brawler/assets/ASSET_SOURCE.md")
 
         self.assertIn("Fast fight / battle music (looped)", asset_note)
         self.assertIn("https://opengameart.org/content/fast-fight-battle-music-looped", asset_note)
         self.assertIn("fight_looped.wav", asset_note)
+        self.assertIn("fight_looped.ogg", asset_note)
         self.assertIn("Beat 'Em Up Jazz Club", asset_note)
         self.assertIn("https://opengameart.org/content/beat-em-up-jazz-club", asset_note)
         self.assertIn("beatemup_jazz_club.ogg", asset_note)
         self.assertTrue((ROOT / "games/stickman_brawler/assets/music/fight_looped.wav").exists())
         self.assertTrue((ROOT / "games/stickman_brawler/assets/music/fight_looped.wav.import").exists())
+        self.assertTrue((ROOT / "games/stickman_brawler/assets/music/fight_looped.ogg").exists())
+        self.assertTrue((ROOT / "games/stickman_brawler/assets/music/fight_looped.ogg.import").exists())
         self.assertTrue((ROOT / "games/stickman_brawler/assets/music/beatemup_jazz_club.ogg").exists())
         self.assertTrue((ROOT / "games/stickman_brawler/assets/music/beatemup_jazz_club.ogg.import").exists())
 
@@ -730,6 +750,74 @@ class StaticProjectTests(unittest.TestCase):
         ]:
             self.assertIn(text, script)
 
+    def test_stickman_brawler_uses_open_game_art_stage_background(self) -> None:
+        scene = read("games/stickman_brawler/scenes/Main.tscn")
+        script = read("games/stickman_brawler/scripts/main.gd")
+
+        self.assertIn('[node name="OpenGameArtStage" type="Node2D" parent="."]', scene)
+        for text in [
+            "const STAGE_ASSET_DIR := \"res://games/stickman_brawler/assets/stage/\"",
+            "@onready var stage_art: Node2D = %OpenGameArtStage",
+            "func setup_stage_art() -> void:",
+            "func add_stage_sprite(asset_name: String, position_value: Vector2, scale_value: Vector2, z_index_value: int) -> Sprite2D:",
+            "var image := Image.load_from_file(ProjectSettings.globalize_path(STAGE_ASSET_DIR + asset_name))",
+            "if image == null:",
+            "ImageTexture.create_from_image(image)",
+            "add_stage_sprite(\"back.png\", Vector2(0.0, 88.0), Vector2(7.5, 7.5), -30)",
+            "add_stage_sprite(\"tileset.png\", Vector2(0.0, 470.0), Vector2(7.5, 7.5), -20)",
+            "add_stage_sprite(\"fore.png\", Vector2(0.0, 350.0), Vector2(7.5, 7.5), -10)",
+            "add_stage_sprite(\"props/car.png\", Vector2(1170.0, 426.0), Vector2(4.0, 4.0), -5)",
+            "add_stage_sprite(\"props/barrel.png\", Vector2(520.0, 458.0), Vector2(3.0, 3.0), -4)",
+            "add_stage_sprite(\"props/hydrant.png\", Vector2(1760.0, 462.0), Vector2(3.4, 3.4), -4)",
+            "setup_stage_art()",
+        ]:
+            self.assertIn(text, script)
+
+    def test_stickman_brawler_plays_punch_sfx_on_hits(self) -> None:
+        scene = read("games/stickman_brawler/scenes/Main.tscn")
+        script = read("games/stickman_brawler/scripts/main.gd")
+
+        self.assertIn('[node name="HitAudioPlayer" type="AudioStreamPlayer" parent="."]', scene)
+        for text in [
+            "const PUNCH_SFX_PATHS := [",
+            "\"res://games/stickman_brawler/assets/music/punch/qubodupPunch01.ogg\"",
+            "\"res://games/stickman_brawler/assets/music/punch/qubodupPunch02.ogg\"",
+            "\"res://games/stickman_brawler/assets/music/punch/qubodupPunch03.ogg\"",
+            "@onready var hit_audio_player: AudioStreamPlayer = %HitAudioPlayer",
+            "var punch_sfx_streams: Array[AudioStream] = []",
+            "func setup_hit_sfx() -> void:",
+            "var stream := ResourceLoader.load(path)",
+            "punch_sfx_streams.append(stream)",
+            "func play_hit_sfx() -> void:",
+            "hit_audio_player.stream = punch_sfx_streams.pick_random()",
+            "hit_audio_player.volume_db = -1.0",
+            "hit_audio_player.play()",
+            "play_hit_sfx()",
+            "setup_hit_sfx()",
+        ]:
+            self.assertIn(text, script)
+
+    def test_stickman_brawler_player_has_three_lives(self) -> None:
+        script = read("games/stickman_brawler/scripts/main.gd")
+
+        for text in [
+            "const PLAYER_MAX_LIVES := 3",
+            "var player_lives := PLAYER_MAX_LIVES",
+            "player_lives = PLAYER_MAX_LIVES",
+            "func handle_player_life_lost() -> void:",
+            "player_lives -= 1",
+            "if player_lives <= 0:",
+            "finish_game(false)",
+            "revive_player()",
+            "func revive_player() -> void:",
+            "player.setup_fighter(true, 120, 360.0, 1.0)",
+            "player.global_position = Vector2(clampf(player.global_position.x, explore_left + 80.0, explore_right - 120.0), PLAYER_START.y)",
+            "feedback_label.text = \"Lives %d\" % player_lives",
+            "progress_label.text = \"Lives %d  Wave %d / %d  KOs %d\"",
+            "handle_player_life_lost()",
+        ]:
+            self.assertIn(text, script)
+
     def test_stickman_brawler_plays_open_game_art_music(self) -> None:
         scene = read("games/stickman_brawler/scenes/Main.tscn")
         script = read("games/stickman_brawler/scripts/main.gd")
@@ -737,7 +825,7 @@ class StaticProjectTests(unittest.TestCase):
         self.assertIn('[node name="MusicPlayer" type="AudioStreamPlayer" parent="."]', scene)
         self.assertNotIn('bus = &"Music"', scene)
         for text in [
-            "const BATTLE_MUSIC_PATH := \"res://games/stickman_brawler/assets/music/fight_looped.wav\"",
+            "const BATTLE_MUSIC_PATH := \"res://games/stickman_brawler/assets/music/fight_looped.ogg\"",
             "@onready var music_player: AudioStreamPlayer = %MusicPlayer",
             "func _exit_tree() -> void:",
             "music_player.stop()",
@@ -745,11 +833,13 @@ class StaticProjectTests(unittest.TestCase):
             "func should_play_music() -> bool:",
             "return DisplayServer.get_name() != \"headless\"",
             "func setup_music() -> void",
+            "AudioServer.set_bus_mute(0, false)",
+            "AudioServer.set_bus_volume_db(0, 0.0)",
             "ResourceLoader.load(BATTLE_MUSIC_PATH)",
-            "if battle_music is AudioStreamWAV:",
-            "battle_music.loop_mode = AudioStreamWAV.LOOP_FORWARD",
+            "if battle_music is AudioStreamOggVorbis:",
+            "battle_music.loop = true",
             "music_player.stream = battle_music",
-            "music_player.volume_db = -11.0",
+            "music_player.volume_db = -2.0",
             "if should_play_music() and music_player.stream != null and not music_player.playing:",
             "music_player.play()",
             "setup_music()",
