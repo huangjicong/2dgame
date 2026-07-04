@@ -527,6 +527,20 @@ class StaticProjectTests(unittest.TestCase):
         self.assertIn("CC0", asset_note)
         self.assertTrue((ROOT / "games/stickman_brawler/assets/stickman_placeholder.svg").exists())
 
+    def test_stickman_brawler_music_source_is_documented(self) -> None:
+        asset_note = read("games/stickman_brawler/assets/ASSET_SOURCE.md")
+
+        self.assertIn("Fast fight / battle music (looped)", asset_note)
+        self.assertIn("https://opengameart.org/content/fast-fight-battle-music-looped", asset_note)
+        self.assertIn("fight_looped.wav", asset_note)
+        self.assertIn("Beat 'Em Up Jazz Club", asset_note)
+        self.assertIn("https://opengameart.org/content/beat-em-up-jazz-club", asset_note)
+        self.assertIn("beatemup_jazz_club.ogg", asset_note)
+        self.assertTrue((ROOT / "games/stickman_brawler/assets/music/fight_looped.wav").exists())
+        self.assertTrue((ROOT / "games/stickman_brawler/assets/music/fight_looped.wav.import").exists())
+        self.assertTrue((ROOT / "games/stickman_brawler/assets/music/beatemup_jazz_club.ogg").exists())
+        self.assertTrue((ROOT / "games/stickman_brawler/assets/music/beatemup_jazz_club.ogg.import").exists())
+
     def test_stickman_fighter_exposes_combat_api(self) -> None:
         script = read("games/stickman_brawler/scripts/fighter.gd")
 
@@ -713,6 +727,32 @@ class StaticProjectTests(unittest.TestCase):
             "Engine.time_scale = 1.0",
             "feedback_label.text = \"Hit -%d\" % amount",
             "feedback_label.text = \"Knockdown\"",
+        ]:
+            self.assertIn(text, script)
+
+    def test_stickman_brawler_plays_open_game_art_music(self) -> None:
+        scene = read("games/stickman_brawler/scenes/Main.tscn")
+        script = read("games/stickman_brawler/scripts/main.gd")
+
+        self.assertIn('[node name="MusicPlayer" type="AudioStreamPlayer" parent="."]', scene)
+        self.assertNotIn('bus = &"Music"', scene)
+        for text in [
+            "const BATTLE_MUSIC_PATH := \"res://games/stickman_brawler/assets/music/fight_looped.wav\"",
+            "@onready var music_player: AudioStreamPlayer = %MusicPlayer",
+            "func _exit_tree() -> void:",
+            "music_player.stop()",
+            "music_player.stream = null",
+            "func should_play_music() -> bool:",
+            "return DisplayServer.get_name() != \"headless\"",
+            "func setup_music() -> void",
+            "ResourceLoader.load(BATTLE_MUSIC_PATH)",
+            "if battle_music is AudioStreamWAV:",
+            "battle_music.loop_mode = AudioStreamWAV.LOOP_FORWARD",
+            "music_player.stream = battle_music",
+            "music_player.volume_db = -11.0",
+            "if should_play_music() and music_player.stream != null and not music_player.playing:",
+            "music_player.play()",
+            "setup_music()",
         ]:
             self.assertIn(text, script)
 

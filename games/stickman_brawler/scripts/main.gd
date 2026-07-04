@@ -6,6 +6,7 @@ const StickmanPoseAnimator = preload("res://games/stickman_brawler/scripts/pose_
 
 enum GameState { READY, PLAYING, WAVE_CLEAR, VICTORY, DEFEAT }
 
+const BATTLE_MUSIC_PATH := "res://games/stickman_brawler/assets/music/fight_looped.wav"
 const PLAYER_START := Vector2(150.0, 500.0)
 const CAMERA_MIN_X := 576.0
 const CAMERA_MAX_X := 1850.0
@@ -43,6 +44,7 @@ const WAVES := [
 @onready var feedback_label: Label = %FeedbackLabel
 @onready var result_panel: Control = %ResultPanel
 @onready var result_label: Label = %ResultLabel
+@onready var music_player: AudioStreamPlayer = %MusicPlayer
 
 var state: GameState = GameState.READY
 var current_wave_index := 0
@@ -56,7 +58,13 @@ var explore_right := STAGE_RIGHT
 var progress_gate := STAGE_RIGHT
 
 func _ready() -> void:
+	setup_music()
 	start_game()
+
+func _exit_tree() -> void:
+	if music_player != null:
+		music_player.stop()
+		music_player.stream = null
 
 func _process(delta: float) -> void:
 	if hit_stop_timer > 0.0:
@@ -90,7 +98,20 @@ func start_game() -> void:
 	result_panel.visible = false
 	clear_enemies()
 	spawn_wave()
+	if should_play_music() and music_player.stream != null and not music_player.playing:
+		music_player.play()
 	update_hud()
+
+func should_play_music() -> bool:
+	return DisplayServer.get_name() != "headless"
+
+func setup_music() -> void:
+	var battle_music := ResourceLoader.load(BATTLE_MUSIC_PATH)
+	if battle_music is AudioStreamWAV:
+		battle_music.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	if battle_music is AudioStream:
+		music_player.stream = battle_music
+		music_player.volume_db = -11.0
 
 func spawn_wave() -> void:
 	if current_wave_index >= WAVES.size():
