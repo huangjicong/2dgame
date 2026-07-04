@@ -550,6 +550,27 @@ class StaticProjectTests(unittest.TestCase):
         ]:
             self.assertIn(text, script)
 
+    def test_stickman_fighter_drives_visible_pose_animation(self) -> None:
+        fighter_script = read("games/stickman_brawler/scripts/fighter.gd")
+        pose_script = read("games/stickman_brawler/scripts/pose_animator.gd")
+        scene = read("games/stickman_brawler/scenes/Main.tscn")
+
+        self.assertIn("res://games/stickman_brawler/scripts/pose_animator.gd", scene)
+        self.assertIn("PoseAnimator", scene)
+        for text in [
+            "@onready var pose_animator: StickmanPoseAnimator = get_node_or_null(\"PoseAnimator\")",
+            "pose_animator.set_pose(animation_key, facing, velocity, attack_timer)",
+            "class_name StickmanPoseAnimator",
+            "func set_pose(pose_name: String, facing: float, velocity: Vector2, attack_time_left: float) -> void",
+            "func apply_run_pose(time: float) -> void",
+            "func apply_light_attack_pose(progress: float) -> void",
+            "func apply_heavy_attack_pose(progress: float) -> void",
+            "func apply_air_attack_pose(progress: float) -> void",
+            "func apply_hurt_pose() -> void",
+            "func apply_death_pose() -> void",
+        ]:
+            self.assertIn(text, fighter_script + pose_script)
+
     def test_stickman_enemy_ai_exposes_decision_api(self) -> None:
         script = read("games/stickman_brawler/scripts/enemy_ai.gd")
 

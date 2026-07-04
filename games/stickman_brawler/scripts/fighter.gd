@@ -1,6 +1,8 @@
 extends CharacterBody2D
 class_name StickmanFighter
 
+const StickmanPoseAnimator = preload("res://games/stickman_brawler/scripts/pose_animator.gd")
+
 signal damaged(amount: int)
 signal died(fighter: StickmanFighter)
 signal attack_started(attack_name: String)
@@ -31,6 +33,7 @@ const ANIMATIONS := {
 @export var attack_origin := Vector2(34.0, -34.0)
 
 @onready var sprite: AnimatedSprite2D = get_node_or_null("AnimatedSprite2D")
+@onready var pose_animator: StickmanPoseAnimator = get_node_or_null("PoseAnimator")
 @onready var health := max_health
 
 var facing := 1.0
@@ -44,6 +47,7 @@ var attack_damage := 0
 var attack_range := 0.0
 var attack_knockback := Vector2.ZERO
 var current_attack_name := ""
+var current_pose_key := "idle"
 var dead := false
 
 func _ready() -> void:
@@ -58,6 +62,7 @@ func _physics_process(delta: float) -> void:
 	update_timers(delta)
 	update_motion(delta)
 	update_animation()
+	update_visible_pose()
 	move_and_slide()
 	global_position.y = minf(global_position.y, FLOOR_Y)
 
@@ -73,6 +78,7 @@ func setup_fighter(is_player_controlled: bool, max_health_value: int, move_speed
 	attack_timer = 0.0
 	attack_active_timer = 0.0
 	current_attack_name = ""
+	current_pose_key = "idle"
 	play_animation("idle")
 
 func request_move(direction: float) -> void:
@@ -189,6 +195,9 @@ func update_animation() -> void:
 		play_animation("idle")
 
 func play_animation(animation_key: String) -> void:
+	current_pose_key = animation_key
+	if pose_animator != null:
+		pose_animator.set_pose(animation_key, facing, velocity, attack_timer)
 	if sprite == null:
 		return
 	var animation_name: String = ANIMATIONS.get(animation_key, "idle")
@@ -201,3 +210,7 @@ func play_animation(animation_key: String) -> void:
 
 func is_on_floorish() -> bool:
 	return is_on_floor() or global_position.y >= FLOOR_Y - 0.5
+
+func update_visible_pose() -> void:
+	if pose_animator != null:
+		pose_animator.set_pose(current_pose_key, facing, velocity, attack_timer)

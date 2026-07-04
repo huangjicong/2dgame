@@ -2,6 +2,7 @@ extends Node2D
 
 const StickmanFighter = preload("res://games/stickman_brawler/scripts/fighter.gd")
 const StickmanEnemyAI = preload("res://games/stickman_brawler/scripts/enemy_ai.gd")
+const StickmanPoseAnimator = preload("res://games/stickman_brawler/scripts/pose_animator.gd")
 
 enum GameState { READY, PLAYING, WAVE_CLEAR, VICTORY, DEFEAT }
 
@@ -104,6 +105,7 @@ func spawn_enemy(spawn_position: Vector2, elite_enemy: bool) -> StickmanFighter:
 	sprite.name = "AnimatedSprite2D"
 	enemy.add_child(sprite)
 	add_stickman_visual(enemy, Color(0.9, 0.18, 0.16, 1.0) if elite_enemy else Color(0.05, 0.05, 0.055, 1.0))
+	add_pose_animator(enemy, Color(0.9, 0.18, 0.16, 1.0) if elite_enemy else Color(0.05, 0.05, 0.055, 1.0))
 	var collision := CollisionShape2D.new()
 	collision.name = "CollisionShape2D"
 	var shape := CapsuleShape2D.new()
@@ -218,3 +220,9 @@ func add_stickman_visual(parent: Node, line_color: Color) -> void:
 	body.width = 6.0
 	body.default_color = line_color
 	parent.add_child(body)
+
+func add_pose_animator(parent: Node, line_color: Color) -> void:
+	var animator := StickmanPoseAnimator.new()
+	animator.name = "PoseAnimator"
+	animator.line_color = line_color
+	parent.add_child(animator)
