@@ -519,6 +519,14 @@ class StaticProjectTests(unittest.TestCase):
         ]:
             self.assertIn(text, ball_script)
 
+    def test_stickman_brawler_asset_source_is_documented(self) -> None:
+        asset_note = read("games/stickman_brawler/assets/ASSET_SOURCE.md")
+
+        self.assertIn("Animated Stick Figure Character 2D Free CC0", asset_note)
+        self.assertIn("https://opengameart.org/content/animated-stick-figure-character-2d-free-cc0", asset_note)
+        self.assertIn("CC0", asset_note)
+        self.assertTrue((ROOT / "games/stickman_brawler/assets/stickman_placeholder.svg").exists())
+
 
 if __name__ == "__main__":
     unittest.main()
