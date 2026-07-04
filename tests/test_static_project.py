@@ -530,16 +530,13 @@ class StaticProjectTests(unittest.TestCase):
     def test_stickman_brawler_background_and_sfx_sources_are_documented(self) -> None:
         asset_note = read("games/stickman_brawler/assets/ASSET_SOURCE.md")
 
-        self.assertIn("Streets of Fight", asset_note)
-        self.assertIn("https://opengameart.org/content/streets-of-fight", asset_note)
+        self.assertIn("2D City backgrounds", asset_note)
+        self.assertIn("https://opengameart.org/content/2d-city-backgrounds", asset_note)
         self.assertIn("music/punch/qubodupPunch01.ogg", asset_note)
         self.assertIn("https://opengameart.org/content/punch", asset_note)
-        self.assertTrue((ROOT / "games/stickman_brawler/assets/stage/back.png").exists())
-        self.assertTrue((ROOT / "games/stickman_brawler/assets/stage/fore.png").exists())
-        self.assertTrue((ROOT / "games/stickman_brawler/assets/stage/tileset.png").exists())
-        self.assertTrue((ROOT / "games/stickman_brawler/assets/stage/props/car.png").exists())
-        self.assertTrue((ROOT / "games/stickman_brawler/assets/stage/props/barrel.png").exists())
-        self.assertTrue((ROOT / "games/stickman_brawler/assets/stage/props/hydrant.png").exists())
+        self.assertTrue((ROOT / "games/stickman_brawler/assets/stage/cartoon_city/backgrnd.png").exists())
+        self.assertTrue((ROOT / "games/stickman_brawler/assets/stage/cartoon_city/backgrnd_480x600.png").exists())
+        self.assertTrue((ROOT / "games/stickman_brawler/assets/stage/cartoon_city/backgrnd-2.png").exists())
         self.assertTrue((ROOT / "games/stickman_brawler/assets/music/punch/qubodupPunch01.ogg").exists())
         self.assertTrue((ROOT / "games/stickman_brawler/assets/music/punch/qubodupPunch02.ogg").exists())
         self.assertTrue((ROOT / "games/stickman_brawler/assets/music/punch/qubodupPunch03.ogg").exists())
@@ -551,6 +548,9 @@ class StaticProjectTests(unittest.TestCase):
         self.assertIn("https://opengameart.org/content/fast-fight-battle-music-looped", asset_note)
         self.assertIn("fight_looped.wav", asset_note)
         self.assertIn("fight_looped.ogg", asset_note)
+        self.assertIn("Short Loops Background Music Pack", asset_note)
+        self.assertIn("https://opengameart.org/content/short-loops-background-music-pack", asset_note)
+        self.assertIn("swinging_sweet.ogg", asset_note)
         self.assertIn("Beat 'Em Up Jazz Club", asset_note)
         self.assertIn("https://opengameart.org/content/beat-em-up-jazz-club", asset_note)
         self.assertIn("beatemup_jazz_club.ogg", asset_note)
@@ -558,6 +558,8 @@ class StaticProjectTests(unittest.TestCase):
         self.assertTrue((ROOT / "games/stickman_brawler/assets/music/fight_looped.wav.import").exists())
         self.assertTrue((ROOT / "games/stickman_brawler/assets/music/fight_looped.ogg").exists())
         self.assertTrue((ROOT / "games/stickman_brawler/assets/music/fight_looped.ogg.import").exists())
+        self.assertTrue((ROOT / "games/stickman_brawler/assets/music/swinging_sweet.ogg").exists())
+        self.assertTrue((ROOT / "games/stickman_brawler/assets/music/swinging_sweet.ogg.import").exists())
         self.assertTrue((ROOT / "games/stickman_brawler/assets/music/beatemup_jazz_club.ogg").exists())
         self.assertTrue((ROOT / "games/stickman_brawler/assets/music/beatemup_jazz_club.ogg.import").exists())
 
@@ -763,12 +765,9 @@ class StaticProjectTests(unittest.TestCase):
             "var image := Image.load_from_file(ProjectSettings.globalize_path(STAGE_ASSET_DIR + asset_name))",
             "if image == null:",
             "ImageTexture.create_from_image(image)",
-            "add_stage_sprite(\"back.png\", Vector2(0.0, 88.0), Vector2(7.5, 7.5), -30)",
-            "add_stage_sprite(\"tileset.png\", Vector2(0.0, 470.0), Vector2(7.5, 7.5), -20)",
-            "add_stage_sprite(\"fore.png\", Vector2(0.0, 350.0), Vector2(7.5, 7.5), -10)",
-            "add_stage_sprite(\"props/car.png\", Vector2(1170.0, 426.0), Vector2(4.0, 4.0), -5)",
-            "add_stage_sprite(\"props/barrel.png\", Vector2(520.0, 458.0), Vector2(3.0, 3.0), -4)",
-            "add_stage_sprite(\"props/hydrant.png\", Vector2(1760.0, 462.0), Vector2(3.4, 3.4), -4)",
+            "add_stage_sprite(\"cartoon_city/backgrnd_480x600.png\", Vector2(0.0, 48.0), Vector2(4.0, 4.0), -30)",
+            "add_stage_sprite(\"cartoon_city/backgrnd.png\", Vector2(800.0, 104.0), Vector2(7.0, 7.0), -25)",
+            "add_stage_sprite(\"cartoon_city/backgrnd-2.png\", Vector2(1560.0, 96.0), Vector2(4.4, 4.4), -25)",
             "setup_stage_art()",
         ]:
             self.assertIn(text, script)
@@ -825,7 +824,7 @@ class StaticProjectTests(unittest.TestCase):
         self.assertIn('[node name="MusicPlayer" type="AudioStreamPlayer" parent="."]', scene)
         self.assertNotIn('bus = &"Music"', scene)
         for text in [
-            "const BATTLE_MUSIC_PATH := \"res://games/stickman_brawler/assets/music/fight_looped.ogg\"",
+            "const BATTLE_MUSIC_PATH := \"res://games/stickman_brawler/assets/music/swinging_sweet.ogg\"",
             "@onready var music_player: AudioStreamPlayer = %MusicPlayer",
             "func _exit_tree() -> void:",
             "music_player.stop()",

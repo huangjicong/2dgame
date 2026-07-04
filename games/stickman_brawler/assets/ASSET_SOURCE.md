@@ -13,6 +13,13 @@ The itch.io mirror by the same author also lists the asset as Creative Commons Z
 
 Stage background source:
 
+- Name: 2D City backgrounds
+- URL: https://opengameart.org/content/2d-city-backgrounds
+- Local files: stage/cartoon_city/backgrnd.png, stage/cartoon_city/backgrnd_480x600.png, stage/cartoon_city/backgrnd-2.png
+- Author/uploader: patcheshugh.
+- License: CC0, as stated on the OpenGameArt asset page.
+- Usage: Current active stage background.
+
 - Name: Streets of Fight
 - URL: https://opengameart.org/content/streets-of-fight
 - Local files: stage/back.png, stage/fore.png, stage/tileset.png, stage/props/car.png, stage/props/barrel.png, stage/props/hydrant.png
@@ -26,6 +33,14 @@ Music sources:
 - Local files: music/fight_looped.wav, music/fight_looped.ogg
 - Author/uploader: XCVG, looped from work by Ville Nousiainen.
 - License: CC0, as stated on the OpenGameArt asset page. Attribution to Ville Nousiainen and/or http://soundcloud.com/mutkanto is optional according to the page notice.
+
+- Name: Short Loops Background Music Pack
+- URL: https://opengameart.org/content/short-loops-background-music-pack
+- Local file: music/swinging_sweet.ogg
+- Selected track: Swinging Sweet.ogg
+- Author/uploader: hernandack.
+- License: CC0, as stated on the OpenGameArt asset page.
+- Usage: Current active battle background music.
 
 - Name: Beat 'Em Up Jazz Club
 - URL: https://opengameart.org/content/beat-em-up-jazz-club

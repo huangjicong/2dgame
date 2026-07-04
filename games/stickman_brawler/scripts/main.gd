@@ -6,7 +6,7 @@ const StickmanPoseAnimator = preload("res://games/stickman_brawler/scripts/pose_
 
 enum GameState { READY, PLAYING, WAVE_CLEAR, VICTORY, DEFEAT }
 
-const BATTLE_MUSIC_PATH := "res://games/stickman_brawler/assets/music/fight_looped.ogg"
+const BATTLE_MUSIC_PATH := "res://games/stickman_brawler/assets/music/swinging_sweet.ogg"
 const PUNCH_SFX_PATHS := [
 	"res://games/stickman_brawler/assets/music/punch/qubodupPunch01.ogg",
 	"res://games/stickman_brawler/assets/music/punch/qubodupPunch02.ogg",
@@ -151,12 +151,9 @@ func play_hit_sfx() -> void:
 func setup_stage_art() -> void:
 	for child in stage_art.get_children():
 		child.queue_free()
-	add_stage_sprite("back.png", Vector2(0.0, 88.0), Vector2(7.5, 7.5), -30)
-	add_stage_sprite("tileset.png", Vector2(0.0, 470.0), Vector2(7.5, 7.5), -20)
-	add_stage_sprite("fore.png", Vector2(0.0, 350.0), Vector2(7.5, 7.5), -10)
-	add_stage_sprite("props/car.png", Vector2(1170.0, 426.0), Vector2(4.0, 4.0), -5)
-	add_stage_sprite("props/barrel.png", Vector2(520.0, 458.0), Vector2(3.0, 3.0), -4)
-	add_stage_sprite("props/hydrant.png", Vector2(1760.0, 462.0), Vector2(3.4, 3.4), -4)
+	add_stage_sprite("cartoon_city/backgrnd_480x600.png", Vector2(0.0, 48.0), Vector2(4.0, 4.0), -30)
+	add_stage_sprite("cartoon_city/backgrnd.png", Vector2(800.0, 104.0), Vector2(7.0, 7.0), -25)
+	add_stage_sprite("cartoon_city/backgrnd-2.png", Vector2(1560.0, 96.0), Vector2(4.4, 4.4), -25)
 
 func add_stage_sprite(asset_name: String, position_value: Vector2, scale_value: Vector2, z_index_value: int) -> Sprite2D:
 	var image := Image.load_from_file(ProjectSettings.globalize_path(STAGE_ASSET_DIR + asset_name))
