@@ -283,6 +283,242 @@ class StaticProjectTests(unittest.TestCase):
         self.assertIn("position = start.lerp(end, eased)", script)
         self.assertIn("scale = Vector2.ONE * visual_scale", script)
 
+    def test_mini_football_scene_and_script_exist(self) -> None:
+        scene = read("games/mini_football/scenes/Main.tscn")
+
+        self.assertIn("res://games/mini_football/scripts/main.gd", scene)
+        self.assertIn("Pitch", scene)
+        self.assertIn("CenterLine", scene)
+        self.assertIn("PlayerBody", scene)
+        self.assertIn("OpponentBody", scene)
+        self.assertIn("Ball", scene)
+        self.assertIn("LeftGoalMouth", scene)
+        self.assertIn("RightGoalMouth", scene)
+        self.assertIn("ScoreLabel", scene)
+        self.assertIn("TimerLabel", scene)
+        self.assertIn("StatusLabel", scene)
+        self.assertIn("ResultPanel", scene)
+
+    def test_mini_football_main_script_contains_match_loop(self) -> None:
+        script = read("games/mini_football/scripts/main.gd")
+
+        for text in [
+            "enum MatchState { READY, PLAYING, GOAL_PAUSE, FINISHED }",
+            "const MATCH_DURATION := 90.0",
+            "const WINNING_SCORE := 3",
+            "func start_match() -> void",
+            "func reset_after_goal(scoring_side: int) -> void",
+            "func finish_match() -> void",
+            "func update_match(delta: float) -> void",
+            "func update_player(delta: float) -> void",
+            "func update_opponent(delta: float) -> void",
+            "func update_ball(delta: float) -> void",
+            "func shoot_ball(direction: Vector2, power: float) -> void",
+            "func check_goal() -> int",
+            "func update_hud() -> void",
+            "Input.is_key_pressed(KEY_W)",
+            "Input.is_key_pressed(KEY_A)",
+            "Input.is_key_pressed(KEY_S)",
+            "Input.is_key_pressed(KEY_D)",
+            "event.keycode == KEY_SPACE",
+            "event.keycode == KEY_R",
+        ]:
+            self.assertIn(text, script)
+
+    def test_mini_football_player_two_controls_and_ball_physics_hooks_exist(self) -> None:
+        script = read("games/mini_football/scripts/main.gd")
+
+        for text in [
+            "var player_score := 0",
+            "var opponent_score := 0",
+            "var match_time_left := MATCH_DURATION",
+            "var ball_velocity := Vector2.ZERO",
+            "var opponent_tackle_cooldown := 0.0",
+            "var last_opponent_direction := Vector2.LEFT",
+            "const PLAYER_GOAL := Vector2(116.0, 324.0)",
+            "const OPPONENT_GOAL := Vector2(1036.0, 324.0)",
+            "const BALL_FRICTION := 0.985",
+            "const DRIBBLE_DISTANCE := 62.0",
+            "const PLAYER_SHOOT_POWER := 820.0",
+            "const OPPONENT_SHOOT_POWER := 700.0",
+            "Input.is_key_pressed(KEY_UP)",
+            "Input.is_key_pressed(KEY_LEFT)",
+            "Input.is_key_pressed(KEY_DOWN)",
+            "Input.is_key_pressed(KEY_RIGHT)",
+            "event.keycode == KEY_ENTER",
+            "event.keycode == KEY_SLASH",
+            "func try_opponent_tackle() -> void",
+            "shoot_ball_from(opponent_center(), direction, OPPONENT_SHOOT_POWER)",
+            "ball_velocity *= pow(BALL_FRICTION, delta * 60.0)",
+            "player_score += 1",
+            "opponent_score += 1",
+        ]:
+            self.assertIn(text, script)
+
+    def test_mini_football_contains_manual_tackle(self) -> None:
+        script = read("games/mini_football/scripts/main.gd")
+
+        for text in [
+            "const TACKLE_DISTANCE := 78.0",
+            "const TACKLE_COOLDOWN := 0.45",
+            "var tackle_cooldown := 0.0",
+            "event.keycode == KEY_E",
+            "func try_tackle() -> void",
+            "func shoot_ball_from(shooter_center: Vector2, direction: Vector2, power: float) -> void",
+            "player_center().distance_to(opponent_center()) <= TACKLE_DISTANCE",
+            "player_center().distance_to(ball_center()) <= TACKLE_DISTANCE",
+            "ball.position = clamp_ball_position(player_center() + last_player_direction * 44.0)",
+            "ball_velocity = last_player_direction * 260.0",
+            "status_label.text = \"Tackle won!\"",
+            "P1 WASD/E/Space | P2 Arrows///Enter | R restart",
+        ]:
+            self.assertIn(text, script)
+
+    def test_mini_football_scene_copy_describes_local_1v1(self) -> None:
+        scene = read("games/mini_football/scenes/Main.tscn")
+        script = read("games/mini_football/scripts/main.gd")
+
+        for text in [
+            "P1 0 : 0 P2",
+            "Local 1V1",
+            "First to 3 goals wins.",
+        ]:
+            self.assertIn(text, scene)
+        for text in [
+            'score_label.text = "P1 %d : %d P2" % [player_score, opponent_score]',
+            'result_score_label.text = "P1 %d : %d P2" % [player_score, opponent_score]',
+            'status_label.text = "P2 scores. Next kickoff."',
+            'result_title_label.text = "P1 Wins!"',
+            'result_title_label.text = "P2 Wins!"',
+        ]:
+            self.assertIn(text, script)
+
+    def test_mini_football_contains_player_collision_detection(self) -> None:
+        script = read("games/mini_football/scripts/main.gd")
+
+        for text in [
+            "const ACTOR_COLLISION_RADIUS := 30.0",
+            "const CONTACT_BALL_RELEASE_SPEED := 180.0",
+            "resolve_actor_collision()",
+            "func resolve_actor_collision() -> void",
+            "var delta_between_players := opponent_center() - player_center()",
+            "var minimum_distance := ACTOR_COLLISION_RADIUS * 2.0",
+            "var overlap := minimum_distance - distance",
+            "player_body.position -= push",
+            "opponent_body.position += push",
+            "player_body.position = clamp_actor_position(player_body.position)",
+            "opponent_body.position = clamp_actor_position(opponent_body.position)",
+            "func release_ball_on_contact(collision_direction: Vector2) -> void",
+            "player_center().distance_to(ball_center()) <= DRIBBLE_DISTANCE",
+            "opponent_center().distance_to(ball_center()) <= DRIBBLE_DISTANCE",
+            "ball_velocity = collision_direction * CONTACT_BALL_RELEASE_SPEED",
+        ]:
+            self.assertIn(text, script)
+
+    def test_mini_football_contains_sound_effects(self) -> None:
+        scene = read("games/mini_football/scenes/Main.tscn")
+        script = read("games/mini_football/scripts/main.gd")
+
+        self.assertIn("SfxPlayer", scene)
+        for text in [
+            "@onready var sfx_player: AudioStreamPlayer = %SfxPlayer",
+            "var shoot_stream: AudioStreamWAV",
+            "var tackle_stream: AudioStreamWAV",
+            "var goal_stream: AudioStreamWAV",
+            "var finish_stream: AudioStreamWAV",
+            "var button_stream: AudioStreamWAV",
+            "func setup_audio() -> void",
+            "shoot_stream = build_tone_stream(150.0, 0.12, 0.32)",
+            "tackle_stream = build_tone_stream(320.0, 0.09, 0.28)",
+            "goal_stream = build_rising_stream()",
+            "finish_stream = build_finish_stream()",
+            "button_stream = build_tone_stream(620.0, 0.06, 0.18)",
+            "func play_sfx(stream: AudioStreamWAV) -> void",
+            "func build_tone_stream(frequency: float, duration: float, volume: float) -> AudioStreamWAV",
+            "func build_rising_stream() -> AudioStreamWAV",
+            "func build_finish_stream() -> AudioStreamWAV",
+            "play_sfx(shoot_stream)",
+            "play_sfx(tackle_stream)",
+            "play_sfx(goal_stream)",
+            "play_sfx(finish_stream)",
+            "play_sfx(button_stream)",
+        ]:
+            self.assertIn(text, script)
+
+    def test_mini_football_contains_penalty_shootout_mode(self) -> None:
+        scene = read("games/mini_football/scenes/Main.tscn")
+        script = read("games/mini_football/scripts/main.gd")
+
+        for text in [
+            "MatchButton",
+            "PenaltyButton",
+            "1V1 Match",
+            "Penalty Shootout",
+            "PowerBar",
+            "GoalkeeperBody",
+        ]:
+            self.assertIn(text, scene)
+        for text in [
+            "enum GameMode { MATCH, PENALTY }",
+            "enum PenaltyState { AIMING, BALL_MOVING, ROUND_PAUSE, SHOOTOUT_OVER }",
+            "const PENALTY_SHOTS := 5",
+            "const PENALTY_POWER_MIN := 520.0",
+            "const PENALTY_POWER_MAX := 980.0",
+            "const PENALTY_BALL_START := Vector2(564.0, 486.0)",
+            "const GOALKEEPER_START := Vector2(540.0, 112.0)",
+            "var game_mode: GameMode = GameMode.MATCH",
+            "var penalty_state: PenaltyState = PenaltyState.AIMING",
+            "var penalty_score := 0",
+            "var penalty_shots_taken := 0",
+            "var penalty_power := 0.0",
+            "var penalty_power_direction := 1.0",
+            "var penalty_aim := 0.0",
+            "var goalkeeper_target := GOALKEEPER_START",
+            "func start_penalty_shootout() -> void",
+            "func update_penalty(delta: float) -> void",
+            "func update_penalty_aim() -> void",
+            "func take_penalty_shot() -> void",
+            "func resolve_penalty_shot() -> void",
+            "func reset_penalty_round() -> void",
+            "func finish_penalty_shootout() -> void",
+            "Input.is_key_pressed(KEY_A)",
+            "Input.is_key_pressed(KEY_D)",
+            "Input.is_key_pressed(KEY_LEFT)",
+            "Input.is_key_pressed(KEY_RIGHT)",
+            "event.keycode == KEY_SPACE and game_mode == GameMode.PENALTY",
+            "goalkeeper_target = GOALKEEPER_START + Vector2(keeper_guess * 130.0, 0.0)",
+            "penalty_score += 1",
+            "penalty_shots_taken += 1",
+            "penalty_shots_taken >= PENALTY_SHOTS",
+            "power_bar.value = penalty_power * 100.0",
+        ]:
+            self.assertIn(text, script)
+
+    def test_mini_football_ball_is_round_and_rolls(self) -> None:
+        scene = read("games/mini_football/scenes/Main.tscn")
+        main_script = read("games/mini_football/scripts/main.gd")
+        ball_script = read("games/mini_football/scripts/soccer_ball.gd")
+
+        self.assertIn("res://games/mini_football/scripts/soccer_ball.gd", scene)
+        self.assertIn('[node name="Ball" type="Node2D" parent="."]', scene)
+        self.assertIn("@onready var ball: Node2D = %Ball", main_script)
+        self.assertIn('ball.call("set_roll_from_velocity", ball_velocity, delta)', main_script)
+        self.assertIn('func ball_radius() -> float:', main_script)
+        for text in [
+            "class_name SoccerBall",
+            "extends Node2D",
+            "var visual_radius := 14.0",
+            "var roll_angle := 0.0",
+            "func set_roll_from_velocity(velocity: Vector2, delta: float) -> void",
+            "roll_angle += velocity.length() * delta / maxf(visual_radius, 1.0)",
+            "rotation = roll_angle",
+            "func _draw() -> void",
+            "draw_circle(Vector2.ZERO, visual_radius, Color(0.96, 0.96, 0.9, 1.0))",
+            "draw_circle(Vector2.ZERO, visual_radius * 0.34, Color(0.05, 0.05, 0.06, 1.0))",
+            "draw_arc(Vector2.ZERO, visual_radius * 0.72",
+        ]:
+            self.assertIn(text, ball_script)
+
 
 if __name__ == "__main__":
     unittest.main()
