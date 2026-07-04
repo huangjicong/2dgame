@@ -1,0 +1,61 @@
+extends Node
+class_name StickmanEnemyAI
+
+enum AIState { IDLE, CHASE, ATTACK, STUNNED, DEAD }
+
+const STANDARD_ATTACK_RANGE := 84.0
+const ELITE_ATTACK_RANGE := 112.0
+const STANDARD_COOLDOWN := 0.85
+const ELITE_COOLDOWN := 0.62
+
+var fighter: StickmanFighter
+var player: StickmanFighter
+var is_elite := false
+var active := false
+var attack_cooldown := 0.0
+var state: AIState = AIState.IDLE
+
+func setup(controlled_fighter: StickmanFighter, player_fighter: StickmanFighter, elite_enemy: bool) -> void:
+	fighter = controlled_fighter
+	player = player_fighter
+	is_elite = elite_enemy
+	active = false
+	attack_cooldown = 0.25
+	state = AIState.IDLE
+
+func set_active(value: bool) -> void:
+	active = value
+	if not active:
+		state = AIState.IDLE
+
+func update_ai(delta: float) -> void:
+	if fighter == null or player == null:
+		return
+	attack_cooldown = maxf(0.0, attack_cooldown - delta)
+	if not fighter.is_alive():
+		state = AIState.DEAD
+		return
+	if not active or not player.is_alive():
+		state = AIState.IDLE
+		fighter.request_move(0.0)
+		return
+	if not fighter.can_accept_input():
+		state = AIState.STUNNED
+		return
+	fighter.set_facing_from_target(player.global_position.x)
+	var distance := absf(player.global_position.x - fighter.global_position.x)
+	var range := ELITE_ATTACK_RANGE if is_elite else STANDARD_ATTACK_RANGE
+	if distance > range:
+		state = AIState.CHASE
+		var direction := signf(player.global_position.x - fighter.global_position.x)
+		fighter.request_move(direction)
+		return
+	state = AIState.ATTACK
+	fighter.request_move(0.0)
+	if attack_cooldown > 0.0:
+		return
+	attack_cooldown = ELITE_COOLDOWN if is_elite else STANDARD_COOLDOWN
+	if is_elite and randf() > 0.45:
+		fighter.request_heavy_attack()
+	else:
+		fighter.request_light_attack()

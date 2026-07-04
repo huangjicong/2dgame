@@ -550,6 +550,22 @@ class StaticProjectTests(unittest.TestCase):
         ]:
             self.assertIn(text, script)
 
+    def test_stickman_enemy_ai_exposes_decision_api(self) -> None:
+        script = read("games/stickman_brawler/scripts/enemy_ai.gd")
+
+        for text in [
+            "class_name StickmanEnemyAI",
+            "enum AIState { IDLE, CHASE, ATTACK, STUNNED, DEAD }",
+            "func setup(controlled_fighter: StickmanFighter, player_fighter: StickmanFighter, elite_enemy: bool) -> void",
+            "func set_active(value: bool) -> void",
+            "func update_ai(delta: float) -> void",
+            "fighter.request_move(direction)",
+            "fighter.request_light_attack()",
+            "fighter.request_heavy_attack()",
+            "fighter.set_facing_from_target(player.global_position.x)"
+        ]:
+            self.assertIn(text, script)
+
 
 if __name__ == "__main__":
     unittest.main()
