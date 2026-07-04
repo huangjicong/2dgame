@@ -527,6 +527,29 @@ class StaticProjectTests(unittest.TestCase):
         self.assertIn("CC0", asset_note)
         self.assertTrue((ROOT / "games/stickman_brawler/assets/stickman_placeholder.svg").exists())
 
+    def test_stickman_fighter_exposes_combat_api(self) -> None:
+        script = read("games/stickman_brawler/scripts/fighter.gd")
+
+        for text in [
+            "class_name StickmanFighter",
+            "signal damaged(amount: int)",
+            "signal died(fighter: StickmanFighter)",
+            "signal attack_started(attack_name: String)",
+            "signal attack_finished(attack_name: String)",
+            "const ANIMATIONS",
+            "func setup_fighter(is_player_controlled: bool, max_health_value: int, move_speed_value: float, damage_multiplier_value: float) -> void",
+            "func request_move(direction: float) -> void",
+            "func request_jump() -> void",
+            "func request_light_attack() -> void",
+            "func request_heavy_attack() -> void",
+            "func receive_hit(amount: int, knockback: Vector2) -> void",
+            "func is_alive() -> bool",
+            "func can_accept_input() -> bool",
+            "func set_facing_from_target(target_x: float) -> void",
+            "func apply_attack_to(target: StickmanFighter) -> void"
+        ]:
+            self.assertIn(text, script)
+
 
 if __name__ == "__main__":
     unittest.main()
