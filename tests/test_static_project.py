@@ -768,7 +768,29 @@ class StaticProjectTests(unittest.TestCase):
             "add_stage_sprite(\"cartoon_city/backgrnd_480x600.png\", Vector2(0.0, 48.0), Vector2(4.0, 4.0), -30)",
             "add_stage_sprite(\"cartoon_city/backgrnd.png\", Vector2(800.0, 104.0), Vector2(7.0, 7.0), -25)",
             "add_stage_sprite(\"cartoon_city/backgrnd-2.png\", Vector2(1560.0, 96.0), Vector2(4.4, 4.4), -25)",
+            "add_playable_ground_layer()",
             "setup_stage_art()",
+        ]:
+            self.assertIn(text, script)
+
+    def test_stickman_brawler_has_clear_ground_readability_layer(self) -> None:
+        script = read("games/stickman_brawler/scripts/main.gd")
+
+        for text in [
+            "const PLAYABLE_GROUND_Y := 500.0",
+            "func add_playable_ground_layer() -> void:",
+            "ground.name = \"PlayableGround\"",
+            "ground.polygon = PackedVector2Array([Vector2(0.0, PLAYABLE_GROUND_Y), Vector2(2400.0, PLAYABLE_GROUND_Y), Vector2(2400.0, 648.0), Vector2(0.0, 648.0)])",
+            "ground.color = Color(0.56, 0.46, 0.34, 1.0)",
+            "ground.z_index = -9",
+            "edge.name = \"PlayableGroundEdge\"",
+            "edge.points = PackedVector2Array([Vector2(0.0, PLAYABLE_GROUND_Y), Vector2(2400.0, PLAYABLE_GROUND_Y)])",
+            "edge.width = 8.0",
+            "edge.default_color = Color(0.18, 0.13, 0.09, 1.0)",
+            "for x in range(0, 2401, 160):",
+            "detail.default_color = Color(0.42, 0.34, 0.25, 0.55)",
+            "stage_art.add_child(ground)",
+            "stage_art.add_child(edge)",
         ]:
             self.assertIn(text, script)
 

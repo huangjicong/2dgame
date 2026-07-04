@@ -14,6 +14,7 @@ const PUNCH_SFX_PATHS := [
 ]
 const STAGE_ASSET_DIR := "res://games/stickman_brawler/assets/stage/"
 const PLAYER_MAX_LIVES := 3
+const PLAYABLE_GROUND_Y := 500.0
 const PLAYER_START := Vector2(150.0, 500.0)
 const CAMERA_MIN_X := 576.0
 const CAMERA_MAX_X := 1850.0
@@ -154,6 +155,32 @@ func setup_stage_art() -> void:
 	add_stage_sprite("cartoon_city/backgrnd_480x600.png", Vector2(0.0, 48.0), Vector2(4.0, 4.0), -30)
 	add_stage_sprite("cartoon_city/backgrnd.png", Vector2(800.0, 104.0), Vector2(7.0, 7.0), -25)
 	add_stage_sprite("cartoon_city/backgrnd-2.png", Vector2(1560.0, 96.0), Vector2(4.4, 4.4), -25)
+	add_playable_ground_layer()
+
+func add_playable_ground_layer() -> void:
+	var ground := Polygon2D.new()
+	ground.name = "PlayableGround"
+	ground.polygon = PackedVector2Array([Vector2(0.0, PLAYABLE_GROUND_Y), Vector2(2400.0, PLAYABLE_GROUND_Y), Vector2(2400.0, 648.0), Vector2(0.0, 648.0)])
+	ground.color = Color(0.56, 0.46, 0.34, 1.0)
+	ground.z_index = -9
+	stage_art.add_child(ground)
+
+	var edge := Line2D.new()
+	edge.name = "PlayableGroundEdge"
+	edge.points = PackedVector2Array([Vector2(0.0, PLAYABLE_GROUND_Y), Vector2(2400.0, PLAYABLE_GROUND_Y)])
+	edge.width = 8.0
+	edge.default_color = Color(0.18, 0.13, 0.09, 1.0)
+	edge.z_index = -4
+	stage_art.add_child(edge)
+
+	for x in range(0, 2401, 160):
+		var detail := Line2D.new()
+		detail.name = "GroundDetail"
+		detail.points = PackedVector2Array([Vector2(float(x), PLAYABLE_GROUND_Y + 34.0), Vector2(float(x + 92), 648.0)])
+		detail.width = 3.0
+		detail.default_color = Color(0.42, 0.34, 0.25, 0.55)
+		detail.z_index = -8
+		stage_art.add_child(detail)
 
 func add_stage_sprite(asset_name: String, position_value: Vector2, scale_value: Vector2, z_index_value: int) -> Sprite2D:
 	var image := Image.load_from_file(ProjectSettings.globalize_path(STAGE_ASSET_DIR + asset_name))
