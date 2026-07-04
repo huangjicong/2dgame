@@ -5,6 +5,7 @@ const StickmanPoseAnimator = preload("res://games/stickman_brawler/scripts/pose_
 
 signal damaged(amount: int)
 signal died(fighter: StickmanFighter)
+signal knocked_down(fighter: StickmanFighter)
 signal attack_started(attack_name: String)
 signal attack_finished(attack_name: String)
 
@@ -14,6 +15,7 @@ const FLOOR_Y := 500.0
 const FRICTION := 0.82
 const HIT_STUN_DURATION := 0.28
 const INVULNERABLE_DURATION := 0.65
+const KNOCKDOWN_RECOVERY_DURATION := 1.15
 const ANIMATIONS := {
 	"idle": "idle",
 	"run": "run",
@@ -57,8 +59,12 @@ var attack_has_landed := false
 var attack_damage := 0
 var attack_range := 0.0
 var attack_knockback := Vector2.ZERO
+var knockdown_chance := 0.0
+var knockdown_timer := 0.0
+var knockdown_recovery_velocity := Vector2.ZERO
 var current_attack_name := ""
 var current_pose_key := "idle"
+var last_input_direction := 1.0
 var dead := false
 
 func _ready() -> void:
@@ -72,6 +78,11 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		return
 	update_timers(delta)
+	if is_knocked_down():
+		velocity = velocity.lerp(knockdown_recovery_velocity, 0.08)
+		move_and_slide()
+		global_position.y = minf(global_position.y, FLOOR_Y)
+		return
 	update_motion(delta)
 	update_animation()
 	update_visible_pose()
@@ -89,15 +100,20 @@ func setup_fighter(is_player_controlled: bool, max_health_value: int, move_speed
 	invulnerable_timer = 0.0
 	attack_timer = 0.0
 	attack_active_timer = 0.0
+	knockdown_chance = 0.0
+	knockdown_timer = 0.0
+	knockdown_recovery_velocity = Vector2.ZERO
 	current_attack_name = ""
 	current_pose_key = "idle"
+	last_input_direction = 1.0
 	play_animation("idle")
 
 func request_move(direction: float) -> void:
 	move_direction = clampf(direction, -1.0, 1.0)
 	if absf(move_direction) > 0.01:
-		facing = signf(move_direction)
-		scale.x = absf(scale.x) * facing
+		last_input_direction = signf(move_direction)
+		facing = last_input_direction
+		apply_facing()
 
 func request_jump() -> void:
 	if can_accept_input() and is_on_floorish():
@@ -107,17 +123,19 @@ func request_jump() -> void:
 func request_light_attack() -> void:
 	if not can_accept_input():
 		return
-	start_attack("attack_light", 14, 76.0, 0.32, 0.16, Vector2(220.0 * facing, -40.0))
+	face_attack_direction()
+	start_attack("attack_light", 14, 76.0, 0.32, 0.16, Vector2(360.0 * facing, -70.0), 0.18)
 
 func request_heavy_attack() -> void:
 	if not can_accept_input():
 		return
+	face_attack_direction()
 	if not is_on_floorish():
-		start_attack("attack_air", 18, 72.0, 0.34, 0.18, Vector2(170.0 * facing, 120.0))
+		start_attack("attack_air", 18, 72.0, 0.34, 0.18, Vector2(440.0 * facing, 130.0), 0.34)
 		return
-	start_attack("attack_heavy", 24, 92.0, 0.48, 0.2, Vector2(360.0 * facing, -55.0))
+	start_attack("attack_heavy", 24, 92.0, 0.48, 0.2, Vector2(620.0 * facing, -115.0), 0.55)
 
-func receive_hit(amount: int, knockback: Vector2) -> void:
+func receive_hit(amount: int, knockback: Vector2, knockdown_probability: float = 0.0) -> void:
 	if dead or invulnerable_timer > 0.0:
 		return
 	var final_amount := maxi(1, amount)
@@ -131,8 +149,11 @@ func receive_hit(amount: int, knockback: Vector2) -> void:
 	damaged.emit(final_amount)
 	if health <= 0:
 		dead = true
+		knockdown_timer = 0.0
 		play_animation("death")
 		died.emit(self)
+	elif health > 0 and randf() < knockdown_probability:
+		enter_knockdown(knockback)
 	else:
 		play_animation("hurt")
 
@@ -140,14 +161,15 @@ func is_alive() -> bool:
 	return not dead and health > 0
 
 func can_accept_input() -> bool:
-	return is_alive() and hit_stun_timer <= 0.0 and attack_timer <= 0.0
+	return is_alive() and not is_knocked_down() and hit_stun_timer <= 0.0 and attack_timer <= 0.0
 
 func set_facing_from_target(target_x: float) -> void:
 	if target_x < global_position.x:
 		facing = -1.0
 	elif target_x > global_position.x:
 		facing = 1.0
-	scale.x = absf(scale.x) * facing
+	last_input_direction = facing
+	apply_facing()
 
 func apply_attack_to(target: StickmanFighter) -> void:
 	if not attack_is_active() or attack_has_landed or not target.is_alive():
@@ -156,18 +178,19 @@ func apply_attack_to(target: StickmanFighter) -> void:
 	var target_center := target.global_position + Vector2(0.0, -36.0)
 	if hit_center.distance_to(target_center) <= attack_range + target.body_radius:
 		attack_has_landed = true
-		target.receive_hit(roundi(float(attack_damage) * damage_multiplier), attack_knockback)
+		target.receive_hit(roundi(float(attack_damage) * damage_multiplier), attack_knockback, knockdown_chance)
 
 func attack_is_active() -> bool:
 	return attack_active_timer > 0.0 and current_attack_name != ""
 
-func start_attack(attack_name: String, damage_value: int, range_value: float, duration: float, active_duration: float, knockback: Vector2) -> void:
+func start_attack(attack_name: String, damage_value: int, range_value: float, duration: float, active_duration: float, knockback: Vector2, knockdown_probability: float) -> void:
 	current_attack_name = attack_name
 	attack_damage = damage_value
 	attack_range = range_value
 	attack_timer = duration
 	attack_active_timer = active_duration
 	attack_knockback = knockback
+	knockdown_chance = knockdown_probability
 	attack_has_landed = false
 	play_animation(attack_name)
 	attack_started.emit(attack_name)
@@ -175,12 +198,17 @@ func start_attack(attack_name: String, damage_value: int, range_value: float, du
 func update_timers(delta: float) -> void:
 	hit_stun_timer = maxf(0.0, hit_stun_timer - delta)
 	invulnerable_timer = maxf(0.0, invulnerable_timer - delta)
+	if knockdown_timer > 0.0:
+		knockdown_timer = maxf(0.0, knockdown_timer - delta)
+		if knockdown_timer <= 0.0 and is_alive():
+			recover_from_knockdown()
 	if attack_timer > 0.0:
 		attack_timer = maxf(0.0, attack_timer - delta)
 		attack_active_timer = maxf(0.0, attack_active_timer - delta)
 		if attack_timer <= 0.0:
 			var finished_attack := current_attack_name
 			current_attack_name = ""
+			knockdown_chance = 0.0
 			attack_finished.emit(finished_attack)
 	else:
 		attack_active_timer = 0.0
@@ -197,7 +225,7 @@ func update_motion(delta: float) -> void:
 	move_direction = 0.0
 
 func update_animation() -> void:
-	if dead or hit_stun_timer > 0.0 or attack_timer > 0.0:
+	if dead or is_knocked_down() or hit_stun_timer > 0.0 or attack_timer > 0.0:
 		return
 	if not is_on_floorish():
 		play_animation("jump")
@@ -226,6 +254,35 @@ func is_on_floorish() -> bool:
 func update_visible_pose() -> void:
 	if pose_animator != null:
 		pose_animator.set_pose(current_pose_key, facing, velocity, attack_timer)
+
+func enter_knockdown(knockback: Vector2) -> void:
+	knockdown_timer = KNOCKDOWN_RECOVERY_DURATION
+	knockdown_recovery_velocity = Vector2(knockback.x * 0.25, 0.0)
+	velocity = Vector2(knockback.x, 0.0)
+	hit_stun_timer = KNOCKDOWN_RECOVERY_DURATION
+	attack_timer = 0.0
+	attack_active_timer = 0.0
+	current_attack_name = ""
+	play_animation("death")
+	knocked_down.emit(self)
+
+func recover_from_knockdown() -> void:
+	knockdown_timer = 0.0
+	hit_stun_timer = 0.0
+	invulnerable_timer = 0.25
+	velocity = Vector2.ZERO
+	play_animation("idle")
+
+func is_knocked_down() -> bool:
+	return knockdown_timer > 0.0 and is_alive()
+
+func face_attack_direction() -> void:
+	if absf(last_input_direction) > 0.01:
+		facing = signf(last_input_direction)
+	apply_facing()
+
+func apply_facing() -> void:
+	scale.x = absf(scale.x) * facing
 
 func load_sprite_pack() -> void:
 	if sprite == null:

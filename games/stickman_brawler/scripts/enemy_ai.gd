@@ -3,7 +3,7 @@ class_name StickmanEnemyAI
 
 const StickmanFighter = preload("res://games/stickman_brawler/scripts/fighter.gd")
 
-enum AIState { IDLE, CHASE, ATTACK, STUNNED, DEAD }
+enum AIState { IDLE, CHASE, ATTACK, STUNNED, KNOCKED_DOWN, DEAD }
 
 const STANDARD_ATTACK_RANGE := 84.0
 const ELITE_ATTACK_RANGE := 112.0
@@ -36,6 +36,10 @@ func update_ai(delta: float) -> void:
 	attack_cooldown = maxf(0.0, attack_cooldown - delta)
 	if not fighter.is_alive():
 		state = AIState.DEAD
+		return
+	if fighter.is_knocked_down():
+		state = AIState.KNOCKED_DOWN
+		fighter.request_move(0.0)
 		return
 	if not active or not player.is_alive():
 		state = AIState.IDLE

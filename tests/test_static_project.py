@@ -542,7 +542,7 @@ class StaticProjectTests(unittest.TestCase):
             "func request_jump() -> void",
             "func request_light_attack() -> void",
             "func request_heavy_attack() -> void",
-            "func receive_hit(amount: int, knockback: Vector2) -> void",
+            "func receive_hit(amount: int, knockback: Vector2, knockdown_probability: float = 0.0) -> void",
             "func is_alive() -> bool",
             "func can_accept_input() -> bool",
             "func set_facing_from_target(target_x: float) -> void",
@@ -606,12 +606,46 @@ class StaticProjectTests(unittest.TestCase):
         ]:
             self.assertIn(text, script)
 
+    def test_stickman_combat_has_knockback_knockdown_and_facing(self) -> None:
+        fighter_script = read("games/stickman_brawler/scripts/fighter.gd")
+        ai_script = read("games/stickman_brawler/scripts/enemy_ai.gd")
+
+        for text in [
+            "signal knocked_down(fighter: StickmanFighter)",
+            "const KNOCKDOWN_RECOVERY_DURATION := 1.15",
+            "var knockdown_timer := 0.0",
+            "var knockdown_chance := 0.0",
+            "var knockdown_recovery_velocity := Vector2.ZERO",
+            "var last_input_direction := 1.0",
+            "func request_light_attack() -> void",
+            "face_attack_direction()",
+            "start_attack(\"attack_light\", 14, 76.0, 0.32, 0.16, Vector2(360.0 * facing, -70.0), 0.18)",
+            "start_attack(\"attack_heavy\", 24, 92.0, 0.48, 0.2, Vector2(620.0 * facing, -115.0), 0.55)",
+            "start_attack(\"attack_air\", 18, 72.0, 0.34, 0.18, Vector2(440.0 * facing, 130.0), 0.34)",
+            "func receive_hit(amount: int, knockback: Vector2, knockdown_probability: float = 0.0) -> void",
+            "if health > 0 and randf() < knockdown_probability:",
+            "enter_knockdown(knockback)",
+            "func enter_knockdown(knockback: Vector2) -> void",
+            "func recover_from_knockdown() -> void",
+            "func is_knocked_down() -> bool",
+            "func face_attack_direction() -> void",
+            "target.receive_hit(roundi(float(attack_damage) * damage_multiplier), attack_knockback, knockdown_chance)",
+        ]:
+            self.assertIn(text, fighter_script)
+
+        for text in [
+            "enum AIState { IDLE, CHASE, ATTACK, STUNNED, KNOCKED_DOWN, DEAD }",
+            "if fighter.is_knocked_down():",
+            "state = AIState.KNOCKED_DOWN",
+        ]:
+            self.assertIn(text, ai_script)
+
     def test_stickman_enemy_ai_exposes_decision_api(self) -> None:
         script = read("games/stickman_brawler/scripts/enemy_ai.gd")
 
         for text in [
             "class_name StickmanEnemyAI",
-            "enum AIState { IDLE, CHASE, ATTACK, STUNNED, DEAD }",
+            "enum AIState { IDLE, CHASE, ATTACK, STUNNED, KNOCKED_DOWN, DEAD }",
             "func setup(controlled_fighter: StickmanFighter, player_fighter: StickmanFighter, elite_enemy: bool) -> void",
             "func set_active(value: bool) -> void",
             "func update_ai(delta: float) -> void",
@@ -644,6 +678,23 @@ class StaticProjectTests(unittest.TestCase):
             "func restart_game() -> void",
             "func handle_player_input() -> void",
             "func _on_enemy_died(fighter: StickmanFighter) -> void"
+        ]:
+            self.assertIn(text, script)
+
+    def test_stickman_brawler_has_hit_feedback_hooks(self) -> None:
+        script = read("games/stickman_brawler/scripts/main.gd")
+
+        for text in [
+            "var hit_stop_timer := 0.0",
+            "func apply_hit_stop(duration: float) -> void",
+            "func _on_enemy_damaged(amount: int) -> void",
+            "func _on_enemy_knocked_down(fighter: StickmanFighter) -> void",
+            "enemy.damaged.connect(_on_enemy_damaged)",
+            "enemy.knocked_down.connect(_on_enemy_knocked_down)",
+            "Engine.time_scale = 0.18",
+            "Engine.time_scale = 1.0",
+            "feedback_label.text = \"Hit -%d\" % amount",
+            "feedback_label.text = \"Knockdown\"",
         ]:
             self.assertIn(text, script)
 

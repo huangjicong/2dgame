@@ -47,6 +47,7 @@ var active_enemies: Array[StickmanFighter] = []
 var defeated_count := 0
 var combo_count := 0
 var feedback_timer := 0.0
+var hit_stop_timer := 0.0
 var zone_left := STAGE_LEFT
 var zone_right := STAGE_RIGHT
 
@@ -54,6 +55,10 @@ func _ready() -> void:
 	start_game()
 
 func _process(delta: float) -> void:
+	if hit_stop_timer > 0.0:
+		hit_stop_timer = maxf(0.0, hit_stop_timer - delta)
+		if hit_stop_timer <= 0.0:
+			Engine.time_scale = 1.0
 	if state == GameState.PLAYING:
 		handle_player_input()
 		update_enemy_ai(delta)
@@ -73,6 +78,8 @@ func start_game() -> void:
 	defeated_count = 0
 	combo_count = 0
 	feedback_timer = 0.0
+	hit_stop_timer = 0.0
+	Engine.time_scale = 1.0
 	player.global_position = PLAYER_START
 	player.velocity = Vector2.ZERO
 	player.setup_fighter(true, 120, 360.0, 1.0)
@@ -116,6 +123,8 @@ func spawn_enemy(spawn_position: Vector2, elite_enemy: bool) -> StickmanFighter:
 	enemy.add_child(collision)
 	enemy_container.add_child(enemy)
 	enemy.setup_fighter(false, 125 if elite_enemy else 55, 265.0 if elite_enemy else 235.0, 1.25 if elite_enemy else 0.8)
+	enemy.damaged.connect(_on_enemy_damaged)
+	enemy.knocked_down.connect(_on_enemy_knocked_down)
 	enemy.died.connect(_on_enemy_died)
 	var ai := StickmanEnemyAI.new()
 	ai.name = "EnemyAI"
@@ -173,6 +182,16 @@ func _on_enemy_died(fighter: StickmanFighter) -> void:
 			state = GameState.WAVE_CLEAR
 			call_deferred("spawn_wave")
 
+func _on_enemy_damaged(amount: int) -> void:
+	feedback_label.text = "Hit -%d" % amount
+	feedback_timer = 0.35
+	apply_hit_stop(0.045)
+
+func _on_enemy_knocked_down(fighter: StickmanFighter) -> void:
+	feedback_label.text = "Knockdown"
+	feedback_timer = 0.85
+	apply_hit_stop(0.07)
+
 func clear_enemies() -> void:
 	for child in enemy_container.get_children():
 		child.queue_free()
@@ -226,3 +245,7 @@ func add_pose_animator(parent: Node, line_color: Color) -> void:
 	animator.name = "PoseAnimator"
 	animator.line_color = line_color
 	parent.add_child(animator)
+
+func apply_hit_stop(duration: float) -> void:
+	hit_stop_timer = duration
+	Engine.time_scale = 0.18
