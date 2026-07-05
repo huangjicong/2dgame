@@ -787,6 +787,37 @@ class StaticProjectTests(unittest.TestCase):
         ]:
             self.assertIn(text, script)
 
+    def test_stickman_enemy_ai_has_jump_backstep_and_turn_taking(self) -> None:
+        ai_script = read("games/stickman_brawler/scripts/enemy_ai.gd")
+        main_script = read("games/stickman_brawler/scripts/main.gd")
+
+        for text in [
+            "var has_attack_slot := false",
+            "var reposition_timer := 0.0",
+            "func set_attack_slot(value: bool) -> void:",
+            "has_attack_slot = value",
+            "reposition_timer = maxf(0.0, reposition_timer - delta)",
+            "if distance <= range and not has_attack_slot:",
+            "request_backstep()",
+            "func request_backstep() -> void:",
+            "var away := signf(fighter.global_position.x - player.global_position.x)",
+            "fighter.request_move(away)",
+            "reposition_timer = 0.35",
+            "func maybe_jump_while_chasing(distance: float) -> void:",
+            "if distance < 180.0 and fighter.is_on_floorish() and randf() < 0.025:",
+            "fighter.request_jump()",
+        ]:
+            self.assertIn(text, ai_script)
+        for text in [
+            "var attack_slot_enemy: StickmanFighter",
+            "update_enemy_attack_slot()",
+            "func update_enemy_attack_slot() -> void:",
+            "attack_slot_enemy = null",
+            "var ai := enemy.get_node_or_null(\"EnemyAI\")",
+            "ai.set_attack_slot(enemy == attack_slot_enemy)",
+        ]:
+            self.assertIn(text, main_script)
+
     def test_stickman_brawler_scene_and_main_flow_exist(self) -> None:
         scene = read("games/stickman_brawler/scenes/Main.tscn")
         script = read("games/stickman_brawler/scripts/main.gd")

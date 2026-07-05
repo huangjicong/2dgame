@@ -68,6 +68,7 @@ const WAVES := [
 var state: GameState = GameState.READY
 var current_wave_index := 0
 var active_enemies: Array[StickmanFighter] = []
+var attack_slot_enemy: StickmanFighter
 var defeated_count := 0
 var combo_count := 0
 var player_lives := PLAYER_MAX_LIVES
@@ -107,6 +108,7 @@ func _process(delta: float) -> void:
 			Engine.time_scale = 1.0
 	if state == GameState.PLAYING:
 		handle_player_input()
+		update_enemy_attack_slot()
 		update_enemy_ai(delta)
 		resolve_attacks()
 		update_zone_lock()
@@ -374,6 +376,23 @@ func update_enemy_ai(delta: float) -> void:
 		var ai := enemy.get_node_or_null("EnemyAI")
 		if ai is StickmanEnemyAI:
 			ai.update_ai(delta)
+
+func update_enemy_attack_slot() -> void:
+	attack_slot_enemy = null
+	var best_distance := INF
+	for enemy in active_enemies:
+		if enemy == null or not enemy.is_alive():
+			continue
+		var distance := absf(enemy.global_position.x - player.global_position.x)
+		if distance < best_distance:
+			best_distance = distance
+			attack_slot_enemy = enemy
+	for enemy in active_enemies:
+		if enemy == null:
+			continue
+		var ai := enemy.get_node_or_null("EnemyAI")
+		if ai is StickmanEnemyAI:
+			ai.set_attack_slot(enemy == attack_slot_enemy)
 
 func resolve_attacks() -> void:
 	for enemy in active_enemies:

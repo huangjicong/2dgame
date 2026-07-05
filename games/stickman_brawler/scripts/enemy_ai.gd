@@ -14,7 +14,9 @@ var fighter: StickmanFighter
 var player: StickmanFighter
 var is_elite := false
 var active := false
+var has_attack_slot := false
 var attack_cooldown := 0.0
+var reposition_timer := 0.0
 var state: AIState = AIState.IDLE
 
 func setup(controlled_fighter: StickmanFighter, player_fighter: StickmanFighter, elite_enemy: bool) -> void:
@@ -22,7 +24,9 @@ func setup(controlled_fighter: StickmanFighter, player_fighter: StickmanFighter,
 	player = player_fighter
 	is_elite = elite_enemy
 	active = false
+	has_attack_slot = false
 	attack_cooldown = 0.25
+	reposition_timer = 0.0
 	state = AIState.IDLE
 
 func set_active(value: bool) -> void:
@@ -30,10 +34,14 @@ func set_active(value: bool) -> void:
 	if not active:
 		state = AIState.IDLE
 
+func set_attack_slot(value: bool) -> void:
+	has_attack_slot = value
+
 func update_ai(delta: float) -> void:
 	if fighter == null or player == null:
 		return
 	attack_cooldown = maxf(0.0, attack_cooldown - delta)
+	reposition_timer = maxf(0.0, reposition_timer - delta)
 	if not fighter.is_alive():
 		state = AIState.DEAD
 		return
@@ -55,6 +63,11 @@ func update_ai(delta: float) -> void:
 		state = AIState.CHASE
 		var direction := signf(player.global_position.x - fighter.global_position.x)
 		fighter.request_move(direction)
+		maybe_jump_while_chasing(distance)
+		return
+	if distance <= range and not has_attack_slot:
+		state = AIState.CHASE
+		request_backstep()
 		return
 	state = AIState.ATTACK
 	fighter.request_move(0.0)
@@ -65,3 +78,16 @@ func update_ai(delta: float) -> void:
 		fighter.request_heavy_attack()
 	else:
 		fighter.request_light_attack()
+
+func request_backstep() -> void:
+	if reposition_timer > 0.0:
+		return
+	var away := signf(fighter.global_position.x - player.global_position.x)
+	if absf(away) <= 0.01:
+		away = -fighter.facing
+	fighter.request_move(away)
+	reposition_timer = 0.35
+
+func maybe_jump_while_chasing(distance: float) -> void:
+	if distance < 180.0 and fighter.is_on_floorish() and randf() < 0.025:
+		fighter.request_jump()
