@@ -49,7 +49,7 @@ func _spawn_spark(origin: Vector2, facing: int, color: Color, size: float) -> vo
 
 # --- Screen shake (impact) -------------------------------------------------
 
-func _shake_screen(amplitude: float, ticks: int) -> None:
+func _shake_screen(amplitude: float, ticks: int) -> void:
 	var camera := get_viewport().get_camera_2d()
 	if camera == null:
 		return
