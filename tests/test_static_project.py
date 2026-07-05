@@ -728,6 +728,22 @@ class StaticProjectTests(unittest.TestCase):
         ]:
             self.assertIn(text, script)
 
+    def test_stickman_enemy_ground_attacks_only_hit_player_near_landing(self) -> None:
+        script = read("games/stickman_brawler/scripts/fighter.gd")
+
+        for text in [
+            "const AIRBORNE_GROUND_ATTACK_HIT_MARGIN := 95.0",
+            "if not is_player and target.is_player and current_attack_name != \"attack_air\" and not can_ground_attack_hit_target(target):",
+            "return",
+            "func can_ground_attack_hit_target(target: StickmanFighter) -> bool:",
+            "if target.is_on_floorish():",
+            "return true",
+            "if target.velocity.y < 0.0:",
+            "return false",
+            "return target.global_position.y >= FLOOR_Y - AIRBORNE_GROUND_ATTACK_HIT_MARGIN",
+        ]:
+            self.assertIn(text, script)
+
     def test_stickman_player_has_double_jump_and_no_hit_stun_on_damage(self) -> None:
         script = read("games/stickman_brawler/scripts/fighter.gd")
 

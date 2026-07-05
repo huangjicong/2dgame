@@ -21,6 +21,7 @@ const KNOCKDOWN_RECOVERY_DURATION := 1.15
 const LAUNCH_GRAVITY_SCALE := 0.86
 const WALL_BOUNCE_DAMPING := 0.58
 const WALL_BOUNCE_MIN_SPEED := 160.0
+const AIRBORNE_GROUND_ATTACK_HIT_MARGIN := 95.0
 const PLAYER_MAX_JUMPS := 2
 const ENEMY_MAX_JUMPS := 1
 const PLAYER_MAX_STAMINA := 100.0
@@ -336,6 +337,8 @@ func apply_attack_to(target: StickmanFighter) -> void:
 		return
 	if attack_hit_targets.has(target) or attack_hit_targets.size() >= attack_max_targets:
 		return
+	if not is_player and target.is_player and current_attack_name != "attack_air" and not can_ground_attack_hit_target(target):
+		return
 	var hit_center := global_position + Vector2(attack_origin.x * facing, attack_origin.y)
 	var target_center := target.global_position + Vector2(0.0, -36.0)
 	if hit_center.distance_to(target_center) <= attack_range + target.body_radius:
@@ -343,6 +346,13 @@ func apply_attack_to(target: StickmanFighter) -> void:
 		attack_hit_targets.append(target)
 		target.receive_hit(roundi(float(attack_damage) * damage_multiplier), attack_knockback, knockdown_chance)
 		spend_weapon_durability()
+
+func can_ground_attack_hit_target(target: StickmanFighter) -> bool:
+	if target.is_on_floorish():
+		return true
+	if target.velocity.y < 0.0:
+		return false
+	return target.global_position.y >= FLOOR_Y - AIRBORNE_GROUND_ATTACK_HIT_MARGIN
 
 func attack_is_active() -> bool:
 	return attack_active_timer > 0.0 and current_attack_name != ""
