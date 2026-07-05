@@ -1,0 +1,103 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://games/kof_fighter/scripts/main.gd" id="1_main"]
+[ext_resource type="Script" path="res://games/kof_fighter/scripts/fighter.gd" id="2_fighter"]
+[ext_resource type="Script" path="res://games/kof_fighter/scripts/pose_animator.gd" id="3_pose"]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_body"]
+radius = 18.0
+height = 72.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_player_health"]
+bg_color = Color(0.18, 0.78, 0.34, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_enemy_health"]
+bg_color = Color(0.9, 0.18, 0.16, 1)
+
+[node name="Main" type="Node2D"]
+script = ExtResource("1_main")
+
+[node name="Background" type="ColorRect" parent="."]
+offset_right = 1152.0
+offset_bottom = 648.0
+color = Color(0.06, 0.06, 0.08, 1)
+
+[node name="StageLine" type="Line2D" parent="."]
+points = PackedVector2Array(0, 480, 1152, 480)
+width = 4.0
+default_color = Color(0.93, 0.87, 0.57, 1)
+
+[node name="Camera2D" type="Camera2D" parent="."]
+unique_name_in_owner = true
+position = Vector2(576, 324)
+zoom = Vector2(1, 1)
+
+[node name="Player" type="CharacterBody2D" parent="."]
+unique_name_in_owner = true
+position = Vector2(420, 480)
+script = ExtResource("2_fighter")
+
+[node name="PoseAnimator" type="Node2D" parent="Player"]
+unique_name_in_owner = true
+script = ExtResource("3_pose")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Player"]
+shape = SubResource("CapsuleShape2D_body")
+
+[node name="Enemy" type="CharacterBody2D" parent="."]
+unique_name_in_owner = true
+position = Vector2(720, 480)
+script = ExtResource("2_fighter")
+
+[node name="PoseAnimator" type="Node2D" parent="Enemy"]
+unique_name_in_owner = true
+script = ExtResource("3_pose")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Enemy"]
+shape = SubResource("CapsuleShape2D_body")
+
+[node name="UI" type="CanvasLayer" parent="."]
+
+[node name="HealthBar" type="HBoxContainer" parent="UI"]
+offset_left = 24.0
+offset_top = 20.0
+offset_right = 1128.0
+offset_bottom = 84.0
+
+[node name="PlayerSide" type="VBoxContainer" parent="UI/HealthBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="PlayerLabel" type="Label" parent="UI/HealthBar/PlayerSide"]
+layout_mode = 2
+text = "Player"
+
+[node name="PlayerHealth" type="ProgressBar" parent="UI/HealthBar/PlayerSide"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(440, 28)
+layout_mode = 2
+max_value = 100.0
+value = 100.0
+fill_style = SubResource("StyleBoxFlat_player_health")
+
+[node name="Spacer" type="Control" parent="UI/HealthBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="EnemySide" type="VBoxContainer" parent="UI/HealthBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 2
+
+[node name="EnemyLabel" type="Label" parent="UI/HealthBar/EnemySide"]
+layout_mode = 2
+text = "Enemy"
+horizontal_alignment = 2
+
+[node name="EnemyHealth" type="ProgressBar" parent="UI/HealthBar/EnemySide"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(440, 28)
+layout_mode = 2
+max_value = 100.0
+value = 100.0
+fill_style = SubResource("StyleBoxFlat_enemy_health")

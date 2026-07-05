@@ -1553,6 +1553,59 @@ class StaticProjectTests(unittest.TestCase):
         for move_id in ['"idle"', '"walk_forward"', '"jump"', '"stand_lp"', '"crouch"', '"hit_stun"']:
             self.assertIn(move_id, script)
 
+    # --- Stage B: fighter entity + procedural pose + physics ---
+
+    def test_kof_fighter_stage_b_files_exist(self) -> None:
+        for path in [
+            "games/kof_fighter/scripts/fighter.gd",
+            "games/kof_fighter/scripts/pose_animator.gd",
+            "games/kof_fighter/scenes/Main.tscn",
+        ]:
+            self.assertTrue((ROOT / path).exists(), f"missing {path}")
+
+    def test_kof_fighter_pose_animator_draws_skeleton(self) -> None:
+        script = read("games/kof_fighter/scripts/pose_animator.gd")
+
+        self.assertIn("class_name KofPoseAnimator", script)
+        self.assertIn("extends Node2D", script)
+        # Skeleton built from line segments (head + body limbs)
+        self.assertIn("set_pose", script)
+        self.assertIn("apply_idle_pose", script)
+        self.assertIn("apply_walk_pose", script)
+        self.assertIn("apply_jump_pose", script)
+        self.assertIn("apply_attack_pose", script)
+        self.assertIn("apply_hit_pose", script)
+
+    def test_kof_fighter_fighter_holds_interpreter_and_drives_ticks(self) -> None:
+        script = read("games/kof_fighter/scripts/fighter.gd")
+
+        self.assertIn("class_name KofFighter", script)
+        self.assertIn("extends CharacterBody2D", script)
+        # Tick-driven physics (KOF SpanTime/FreezeDelay are tick counters)
+        self.assertIn("const TICK_RATE", script)
+        # Holds a MoveInterpreter (KOF pattern: object drives an ACT bytecode)
+        self.assertIn("var interpreter: MoveInterpreter", script)
+        # Power gauge + health + facing state
+        self.assertIn("var health: int", script)
+        self.assertIn("var facing: int", script)
+        self.assertIn("var power_gauge", script)
+        # State = move_id (writing a new id resets the interpreter, KOF ActCode)
+        self.assertIn("var current_move_id: String", script)
+        self.assertIn("func play_move(move_id: String) -> void:", script)
+        # Gravity + facing flip
+        self.assertIn("const GRAVITY", script)
+        self.assertIn("func apply_facing() -> void:", script)
+
+    def test_kof_fighter_main_scene_has_two_fighters_and_hud(self) -> None:
+        scene = read("games/kof_fighter/scenes/Main.tscn")
+
+        self.assertIn("res://games/kof_fighter/scripts/main.gd", scene)
+        # Two fighters + a HUD with health bars
+        self.assertIn("Player", scene)
+        self.assertIn("Enemy", scene)
+        self.assertIn("HealthBar", scene)
+        self.assertIn("Camera2D", scene)
+
 
 if __name__ == "__main__":
     unittest.main()

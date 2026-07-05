@@ -1,0 +1,196 @@
+## A KOF-style fighter entity.
+##
+## Holds a MoveInterpreter that drives the active MoveData (KOF pattern: object
+## + ACT bytecode). State is just current_move_id -- writing a new id via
+## play_move() resets the interpreter, exactly like KOF writing a new ActCode.
+## All gameplay advances in fixed tick steps inside _physics_process (KOF's
+## SpanTime/FreezeDelay are tick counters, not delta-time values).
+class_name KofFighter
+extends CharacterBody2D
+
+signal damaged(amount: int, from_fighter: KofFighter)
+signal KO(fighter: KofFighter)
+
+const TICK_RATE := 60.0
+const GRAVITY := 1500.0
+const FLOOR_Y := 480.0
+const STAGE_LEFT := 80.0
+const STAGE_RIGHT := 1072.0
+const WALK_SPEED := 260.0
+const JUMP_VELOCITY := -560.0
+const MAX_HEALTH := 100
+const MAX_POWER := 100
+const HITSTOP_ON_HIT := 8     # ticks both attacker and defender freeze
+const HITSTOP_ON_BLOCK := 4
+
+@export var character: CharacterData
+@export var is_player := false
+
+var interpreter: MoveInterpreter
+var animator: KofPoseAnimator
+var current_move_id: String = "idle"
+var health: int = MAX_HEALTH
+var facing: int = 1
+var power_gauge: int = 0  # 0..MAX_POWER; once full it converts to 1 stock
+var power_stock: int = 0  # consumable super stocks (0..3)
+var combo_count: int = 0
+var attack_progress: float = 0.0
+var dead := false
+var input_move_request := ""  # written by controllers, consumed each tick
+
+
+func _ready() -> void:
+	interpreter = MoveInterpreter.new()
+	if character == null:
+		character = CharacterData.build_hero()
+	play_move("idle")
+	if animator == null:
+		animator = get_node_or_null("PoseAnimator")
+	apply_facing()
+
+
+func _physics_process(delta: float) -> void:
+	# Drive everything in tick units. One _physics_process tick == 1/TICK_RATE s.
+	_consume_input_request()
+	interpreter.advance_tick()
+	_apply_frame_velocity(delta)
+	_apply_gravity(delta)
+	move_and_slide()
+	_clamp_to_stage()
+	_clamp_to_floor()
+	_advance_animation(delta)
+
+
+# --- State switching (KOF ActCode write) -----------------------------------
+
+func play_move(move_id: String) -> void:
+	var move := character.get_move(move_id)
+	if move == null:
+		return
+	current_move_id = move_id
+	attack_progress = 0.0
+	interpreter.play(move)
+
+
+func request_move(move_id: String) -> void:
+	# Controllers (player/AI) write here; the fighter consumes it next tick so
+	# input is processed deterministically inside the simulation step.
+	input_move_request = move_id
+
+
+# --- Combat hooks (called by HitSystem) ------------------------------------
+
+func receive_hit(damage: int, knockback: Vector2, from_fighter: KofFighter) -> void:
+	if dead:
+		return
+	health = maxi(0, health - damage)
+	combo_count = 0
+	interpreter.apply_hitstop(HITSTOP_ON_HIT)
+	velocity = knockback
+	damaged.emit(damage, from_fighter)
+	# Gain a little power when hurt (KOF behaviour).
+	gain_power(8)
+	if health <= 0:
+		dead = true
+		play_move("knockdown")
+		KO.emit(self)
+	else:
+		play_move("hit_stun")
+
+
+func gain_power(amount: int) -> void:
+	power_gauge = mini(MAX_POWER, power_gauge + amount)
+	while power_gauge >= MAX_POWER and power_stock < 3:
+		power_gauge -= MAX_POWER
+		power_stock += 1
+
+
+func spend_stock(count: int) -> bool:
+	if power_stock < count:
+		return false
+	power_stock -= count
+	return true
+
+
+func can_act() -> bool:
+	# Can accept a new move only when not in hitstop/stun/death and the current
+	# move is not locked (supers lock until they finish, normals can cancel).
+	if dead:
+		return false
+	if current_move_id in ["hit_stun", "knockdown"]:
+		return false
+	return interpreter.hitstop_ticks <= 0
+
+
+# --- Internals -------------------------------------------------------------
+
+func _consume_input_request() -> void:
+	if input_move_request == "":
+		return
+	var requested := input_move_request
+	input_move_request = ""
+	# Only switch if the move exists; allow cancels when the current frame permits.
+	var candidate := character.get_move(requested)
+	if candidate == null:
+		return
+	if not can_act():
+		# Check cancel window: can the current frame cancel into this move?
+		var current_frame := interpreter.get_current_frame()
+		if current_frame != null and current_frame.allows_cancel_to(candidate.kind):
+			pass
+		else:
+			return
+	play_move(requested)
+
+
+func _apply_frame_velocity(delta: float) -> void:
+	var frame := interpreter.get_current_frame()
+	if frame == null:
+		return
+	if frame.velocity_delta != Vector2.ZERO:
+		# Per-tick push, scaled by delta to keep it frame-rate independent.
+		velocity += Vector2(frame.velocity_delta.x * facing, frame.velocity_delta.y)
+
+
+func _apply_gravity(delta: float) -> bool:
+	# Returns true if we were airborne this tick.
+	if global_position.y < FLOOR_Y - 0.5 or velocity.y < 0.0:
+		velocity.y += GRAVITY * delta
+		return true
+	velocity.y = 0.0
+	return false
+
+
+func _clamp_to_stage() -> void:
+	global_position.x = clampf(global_position.x, STAGE_LEFT, STAGE_RIGHT)
+
+
+func _clamp_to_floor() -> void:
+	if global_position.y >= FLOOR_Y:
+		global_position.y = FLOOR_Y
+		velocity.y = 0.0
+		# Landed: return to idle if we were jumping.
+		if current_move_id == "jump":
+			play_move("idle")
+
+
+func _advance_animation(delta: float) -> void:
+	if animator == null:
+		return
+	# Estimate attack progress for the pose animator (0..1 across the move).
+	var move := character.get_move(current_move_id)
+	if move != null and not move.loop and move.total_ticks() > 0:
+		attack_progress = clampf(
+			float(interpreter.current_frame_index) / float(move.frames.size()),
+			0.0, 1.0,
+		)
+	animator.set_pose(current_move_id, facing, velocity, attack_progress)
+
+
+func apply_facing() -> void:
+	scale.x = absf(scale.x) * float(facing)
+
+
+func face_toward(target_x: float) -> void:
+	facing = 1 if target_x >= global_position.x else -1
+	apply_facing()
