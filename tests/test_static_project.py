@@ -870,6 +870,20 @@ class StaticProjectTests(unittest.TestCase):
         ]:
             self.assertIn(text, script)
 
+    def test_stickman_weapon_visual_swings_during_attacks(self) -> None:
+        script = read("games/stickman_brawler/scripts/fighter.gd")
+
+        for text in [
+            "update_weapon_swing()",
+            "func update_weapon_swing() -> void:",
+            "if weapon_visual == null:",
+            "if equipped_weapon == \"\" or attack_timer <= 0.0:",
+            "weapon_visual.rotation = 0.0",
+            "var swing_progress := 1.0 - clampf(attack_timer / 0.5, 0.0, 1.0)",
+            "weapon_visual.rotation = lerpf(-0.85, 0.7, swing_progress)",
+        ]:
+            self.assertIn(text, script)
+
     def test_stickman_enemy_ai_exposes_decision_api(self) -> None:
         script = read("games/stickman_brawler/scripts/enemy_ai.gd")
 

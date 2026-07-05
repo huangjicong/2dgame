@@ -179,6 +179,7 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		return
 	update_timers(delta)
+	update_weapon_swing()
 	if launched:
 		update_launch(delta)
 		move_and_slide()
@@ -387,6 +388,15 @@ func spend_weapon_durability() -> void:
 	if weapon_durability <= 0:
 		clear_weapon()
 
+func update_weapon_swing() -> void:
+	if weapon_visual == null:
+		return
+	if equipped_weapon == "" or attack_timer <= 0.0:
+		weapon_visual.rotation = 0.0
+		return
+	var swing_progress := 1.0 - clampf(attack_timer / 0.5, 0.0, 1.0)
+	weapon_visual.rotation = lerpf(-0.85, 0.7, swing_progress)
+
 func update_weapon_visual() -> void:
 	if weapon_visual != null:
 		weapon_visual.queue_free()
@@ -499,6 +509,7 @@ func update_landing_state() -> void:
 func update_visible_pose() -> void:
 	if pose_animator != null:
 		pose_animator.set_pose(current_pose_key, facing, velocity, attack_timer)
+	update_weapon_swing()
 
 func enter_knockdown(knockback: Vector2) -> void:
 	launched = false
