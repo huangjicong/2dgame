@@ -888,7 +888,7 @@ class StaticProjectTests(unittest.TestCase):
         self.assertIn("ResultPanel", scene)
 
         for text in [
-            "enum GameState { READY, PLAYING, WAVE_CLEAR, VICTORY, DEFEAT }",
+            "enum GameState { MENU, READY, PLAYING, PAUSED, WAVE_CLEAR, VICTORY, DEFEAT }",
             "const WAVES",
             "func start_game() -> void",
             "func spawn_wave() -> void",
