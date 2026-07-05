@@ -216,16 +216,12 @@ func should_play_audio() -> bool:
 	return DisplayServer.get_name() != "headless"
 
 func setup_music() -> void:
-	var battle_music := ResourceLoader.load(BATTLE_MUSIC_PATH)
-	if battle_music is AudioStreamOggVorbis:
-		battle_music.loop = true
-	if battle_music is AudioStream:
-		music_player.stream = battle_music
-		music_player.volume_db = -16.0
+	music_player.stop()
+	music_player.stream = null
+	music_player.volume_db = -80.0
 
 func play_music_if_available() -> void:
-	if should_play_audio() and music_player.stream != null and not music_player.playing:
-		music_player.play()
+	return
 
 func setup_hit_sfx() -> void:
 	punch_sfx_streams.clear()
@@ -436,6 +432,7 @@ func spawn_enemy(spawn_position: Vector2, elite_enemy: bool, boss_enemy: bool = 
 	enemy.damaged.connect(_on_enemy_damaged)
 	enemy.knocked_down.connect(_on_enemy_knocked_down)
 	enemy.died.connect(_on_enemy_died)
+	enemy.attack_started.connect(_on_enemy_attack_started.bind(enemy))
 	var ai := StickmanEnemyAI.new()
 	ai.name = "EnemyAI"
 	enemy.add_child(ai)
@@ -563,12 +560,16 @@ func _on_enemy_knocked_down(fighter: StickmanFighter) -> void:
 
 func _on_player_attack_started(attack_name: String, range_value: float, attack_origin_value: Vector2, facing_value: float) -> void:
 	play_attack_sfx(attack_name)
-	spawn_attack_range_preview(attack_name, range_value, attack_origin_value, facing_value)
+	spawn_attack_range_preview(player, attack_name, range_value, attack_origin_value, facing_value, false)
 
-func spawn_attack_range_preview(attack_name: String, range_value: float, attack_origin_value: Vector2, facing_value: float) -> void:
+func _on_enemy_attack_started(attack_name: String, range_value: float, attack_origin_value: Vector2, facing_value: float, enemy: StickmanFighter) -> void:
+	spawn_attack_range_preview(enemy, attack_name, range_value, attack_origin_value, facing_value, true)
+
+func spawn_attack_range_preview(source: StickmanFighter, attack_name: String, range_value: float, attack_origin_value: Vector2, facing_value: float, enemy_preview: bool = false) -> void:
 	var preview := Polygon2D.new()
 	preview.name = "AttackRangePreview"
-	var center := player.global_position + Vector2(attack_origin_value.x * facing_value, attack_origin_value.y)
+	preview.name = "EnemyAttackRangePreview" if enemy_preview else "AttackRangePreview"
+	var center := source.global_position + Vector2(attack_origin_value.x * facing_value, attack_origin_value.y)
 	var half_height := 28.0 if attack_name == "attack_light" else 38.0
 	var start_x := -range_value * 0.24
 	var end_x := range_value
@@ -580,16 +581,17 @@ func spawn_attack_range_preview(attack_name: String, range_value: float, attack_
 		Vector2(end_x * facing_value, half_height),
 		Vector2(start_x * facing_value, half_height),
 	])
-	preview.color = Color(1.0, 0.82, 0.24, 0.24)
+	preview.color = Color(1.0, 0.2, 0.12, 0.22) if enemy_preview else Color(1.0, 0.82, 0.24, 0.24)
 	preview.z_index = 25
 	add_child(preview)
 
 	var outline := Line2D.new()
 	outline.name = "AttackRangeOutline"
+	outline.name = "EnemyAttackRangeOutline" if enemy_preview else "AttackRangeOutline"
 	outline.points = preview.polygon
 	outline.closed = true
 	outline.width = 3.0
-	outline.default_color = Color(1.0, 0.9, 0.28, 0.78)
+	outline.default_color = Color(1.0, 0.28, 0.16, 0.78) if enemy_preview else Color(1.0, 0.9, 0.28, 0.78)
 	preview.add_child(outline)
 
 	var tween := create_tween()

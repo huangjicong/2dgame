@@ -1169,13 +1169,19 @@ class StaticProjectTests(unittest.TestCase):
             self.assertIn(text, fighter_script)
         for text in [
             "player.attack_started.connect(_on_player_attack_started)",
+            "enemy.attack_started.connect(_on_enemy_attack_started.bind(enemy))",
             "func _on_player_attack_started(attack_name: String, range_value: float, attack_origin_value: Vector2, facing_value: float) -> void:",
-            "spawn_attack_range_preview(attack_name, range_value, attack_origin_value, facing_value)",
-            "func spawn_attack_range_preview(attack_name: String, range_value: float, attack_origin_value: Vector2, facing_value: float) -> void:",
+            "func _on_enemy_attack_started(attack_name: String, range_value: float, attack_origin_value: Vector2, facing_value: float, enemy: StickmanFighter) -> void:",
+            "spawn_attack_range_preview(player, attack_name, range_value, attack_origin_value, facing_value, false)",
+            "spawn_attack_range_preview(enemy, attack_name, range_value, attack_origin_value, facing_value, true)",
+            "func spawn_attack_range_preview(source: StickmanFighter, attack_name: String, range_value: float, attack_origin_value: Vector2, facing_value: float, enemy_preview: bool = false) -> void:",
             "preview.name = \"AttackRangePreview\"",
-            "var center := player.global_position + Vector2(attack_origin_value.x * facing_value, attack_origin_value.y)",
+            "preview.name = \"EnemyAttackRangePreview\" if enemy_preview else \"AttackRangePreview\"",
+            "var center := source.global_position + Vector2(attack_origin_value.x * facing_value, attack_origin_value.y)",
             "preview.polygon = PackedVector2Array([",
             "outline.name = \"AttackRangeOutline\"",
+            "outline.name = \"EnemyAttackRangeOutline\" if enemy_preview else \"AttackRangeOutline\"",
+            "preview.color = Color(1.0, 0.2, 0.12, 0.22) if enemy_preview else Color(1.0, 0.82, 0.24, 0.24)",
             "tween.tween_property(preview, \"modulate:a\", 0.0, 0.16)",
             "func spawn_special_range_preview() -> void:",
             "preview.name = \"SpecialRangePreview\"",
@@ -1352,7 +1358,7 @@ class StaticProjectTests(unittest.TestCase):
         ]:
             self.assertIn(text, script)
 
-    def test_stickman_brawler_plays_low_volume_bgm(self) -> None:
+    def test_stickman_brawler_keeps_bgm_available_but_disabled(self) -> None:
         scene = read("games/stickman_brawler/scenes/Main.tscn")
         script = read("games/stickman_brawler/scripts/main.gd")
 
@@ -1362,14 +1368,11 @@ class StaticProjectTests(unittest.TestCase):
             "const BATTLE_MUSIC_PATH := \"res://games/stickman_brawler/assets/music/swinging_sweet.ogg\"",
             "@onready var music_player: AudioStreamPlayer = %MusicPlayer",
             "func setup_music() -> void:",
-            "ResourceLoader.load(BATTLE_MUSIC_PATH)",
-            "if battle_music is AudioStreamOggVorbis:",
-            "battle_music.loop = true",
-            "music_player.stream = battle_music",
-            "music_player.volume_db = -16.0",
+            "music_player.stop()",
+            "music_player.stream = null",
+            "music_player.volume_db = -80.0",
             "func play_music_if_available() -> void:",
-            "if should_play_audio() and music_player.stream != null and not music_player.playing:",
-            "music_player.play()",
+            "return",
             "setup_music()",
             "play_music_if_available()",
         ]:
