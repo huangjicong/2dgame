@@ -22,6 +22,8 @@ const PLAYER_MAX_LIVES := 3
 const COMBO_WINDOW := 1.25
 const COMBO_DAMAGE_STEP := 0.08
 const MAX_COMBO_DAMAGE_MULTIPLIER := 1.6
+const HIT_SPARK_LIFETIME := 0.18
+const DAMAGE_NUMBER_LIFETIME := 0.55
 const PLAYABLE_GROUND_Y := 500.0
 const PLAYER_START := Vector2(150.0, 500.0)
 const CAMERA_MIN_X := 576.0
@@ -75,6 +77,9 @@ var player_lives := PLAYER_MAX_LIVES
 var combo_timer := 0.0
 var feedback_timer := 0.0
 var hit_stop_timer := 0.0
+var shake_timer := 0.0
+var shake_strength := 0.0
+var camera_base_position := Vector2.ZERO
 var explore_left := STAGE_LEFT
 var explore_right := STAGE_RIGHT
 var progress_gate := STAGE_RIGHT
@@ -86,6 +91,7 @@ func _ready() -> void:
 	setup_music()
 	setup_hit_sfx()
 	setup_attack_sfx()
+	camera_base_position = camera.offset
 	if not player.attack_started.is_connected(_on_player_attack_started):
 		player.attack_started.connect(_on_player_attack_started)
 	start_game()
@@ -106,6 +112,7 @@ func _process(delta: float) -> void:
 		hit_stop_timer = maxf(0.0, hit_stop_timer - delta)
 		if hit_stop_timer <= 0.0:
 			Engine.time_scale = 1.0
+	update_screen_shake(delta)
 	if state == GameState.PLAYING:
 		handle_player_input()
 		update_enemy_attack_slot()
@@ -131,6 +138,9 @@ func start_game() -> void:
 	player_lives = PLAYER_MAX_LIVES
 	feedback_timer = 0.0
 	hit_stop_timer = 0.0
+	shake_timer = 0.0
+	shake_strength = 0.0
+	camera.offset = camera_base_position
 	Engine.time_scale = 1.0
 	player.global_position = PLAYER_START
 	player.velocity = Vector2.ZERO
@@ -338,6 +348,9 @@ func _on_enemy_died(fighter: StickmanFighter) -> void:
 
 func _on_enemy_damaged(amount: int) -> void:
 	register_player_hit(amount)
+	spawn_hit_spark(player.global_position.lerp(attack_slot_enemy.global_position, 0.5) if attack_slot_enemy != null else player.global_position)
+	spawn_damage_number(amount, attack_slot_enemy.global_position if attack_slot_enemy != null else player.global_position)
+	apply_screen_shake(5.0, 0.12)
 	feedback_timer = 0.35
 	play_hit_sfx()
 	apply_hit_stop(0.045)
@@ -359,6 +372,7 @@ func reset_combo() -> void:
 func _on_enemy_knocked_down(fighter: StickmanFighter) -> void:
 	feedback_label.text = "Knockdown"
 	feedback_timer = 0.85
+	apply_screen_shake(9.0, 0.18)
 	apply_hit_stop(0.07)
 
 func _on_player_attack_started(attack_name: String) -> void:
@@ -452,3 +466,49 @@ func add_pose_animator(parent: Node, line_color: Color) -> void:
 func apply_hit_stop(duration: float) -> void:
 	hit_stop_timer = duration
 	Engine.time_scale = 0.18
+
+func apply_screen_shake(strength: float, duration: float) -> void:
+	shake_strength = maxf(shake_strength, strength)
+	shake_timer = maxf(shake_timer, duration)
+
+func update_screen_shake(delta: float) -> void:
+	if shake_timer > 0.0:
+		shake_timer = maxf(0.0, shake_timer - delta)
+		camera.offset = Vector2(randf_range(-shake_strength, shake_strength), randf_range(-shake_strength, shake_strength))
+		if shake_timer <= 0.0:
+			shake_strength = 0.0
+			camera.offset = Vector2.ZERO
+	else:
+		camera.offset = Vector2.ZERO
+
+func spawn_hit_spark(world_position: Vector2) -> void:
+	var spark := Node2D.new()
+	spark.name = "HitSpark"
+	spark.global_position = world_position
+	spark.z_index = 30
+	add_child(spark)
+	for index in range(6):
+		var ray := Line2D.new()
+		ray.points = PackedVector2Array([Vector2.ZERO, Vector2(18.0, 0.0).rotated(float(index) * TAU / 6.0)])
+		ray.width = 4.0
+		ray.default_color = Color(1.0, 0.86, 0.22, 1.0)
+		spark.add_child(ray)
+	spark.queue_redraw()
+	var tween := create_tween()
+	tween.tween_property(spark, "scale", Vector2(1.8, 1.8), HIT_SPARK_LIFETIME)
+	tween.parallel().tween_property(spark, "modulate:a", 0.0, HIT_SPARK_LIFETIME)
+	tween.tween_callback(spark.queue_free)
+
+func spawn_damage_number(amount: int, world_position: Vector2) -> void:
+	var label := Label.new()
+	label.name = "DamageNumber"
+	label.text = "-%d" % amount
+	label.global_position = world_position + Vector2(-14.0, -96.0)
+	label.z_index = 40
+	label.add_theme_font_size_override("font_size", 24)
+	label.add_theme_color_override("font_color", Color(1.0, 0.92, 0.34, 1.0))
+	add_child(label)
+	var tween := create_tween()
+	tween.tween_property(label, "global_position", label.global_position + Vector2(0.0, -42.0), DAMAGE_NUMBER_LIFETIME)
+	tween.parallel().tween_property(label, "modulate:a", 0.0, DAMAGE_NUMBER_LIFETIME)
+	tween.tween_callback(label.queue_free)

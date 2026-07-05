@@ -860,6 +860,36 @@ class StaticProjectTests(unittest.TestCase):
         ]:
             self.assertIn(text, script)
 
+    def test_stickman_brawler_has_screen_shake_sparks_and_damage_numbers(self) -> None:
+        script = read("games/stickman_brawler/scripts/main.gd")
+
+        for text in [
+            "const HIT_SPARK_LIFETIME := 0.18",
+            "const DAMAGE_NUMBER_LIFETIME := 0.55",
+            "var shake_timer := 0.0",
+            "var shake_strength := 0.0",
+            "var camera_base_position := Vector2.ZERO",
+            "update_screen_shake(delta)",
+            "func apply_screen_shake(strength: float, duration: float) -> void:",
+            "shake_strength = maxf(shake_strength, strength)",
+            "shake_timer = maxf(shake_timer, duration)",
+            "func update_screen_shake(delta: float) -> void:",
+            "camera.offset = Vector2(randf_range(-shake_strength, shake_strength), randf_range(-shake_strength, shake_strength))",
+            "camera.offset = Vector2.ZERO",
+            "func spawn_hit_spark(world_position: Vector2) -> void:",
+            "spark.name = \"HitSpark\"",
+            "spark.queue_redraw()",
+            "func spawn_damage_number(amount: int, world_position: Vector2) -> void:",
+            "label.name = \"DamageNumber\"",
+            "label.text = \"-%d\" % amount",
+            "create_tween()",
+            "spawn_hit_spark(player.global_position.lerp(attack_slot_enemy.global_position, 0.5) if attack_slot_enemy != null else player.global_position)",
+            "spawn_damage_number(amount, attack_slot_enemy.global_position if attack_slot_enemy != null else player.global_position)",
+            "apply_screen_shake(5.0, 0.12)",
+            "apply_screen_shake(9.0, 0.18)",
+        ]:
+            self.assertIn(text, script)
+
     def test_stickman_brawler_has_combo_timer_and_damage_multiplier(self) -> None:
         script = read("games/stickman_brawler/scripts/main.gd")
 
