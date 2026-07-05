@@ -40,7 +40,7 @@ Music sources:
 - Selected track: Swinging Sweet.ogg
 - Author/uploader: hernandack.
 - License: CC0, as stated on the OpenGameArt asset page.
-- Usage: Current active battle background music.
+- Usage: Retained in the project, but background music is currently disabled.
 
 - Name: Beat 'Em Up Jazz Club
 - URL: https://opengameart.org/content/beat-em-up-jazz-club
@@ -55,3 +55,12 @@ Hit sound source:
 - Local files: music/punch/qubodupPunch01.ogg, music/punch/qubodupPunch02.ogg, music/punch/qubodupPunch03.ogg
 - Author/uploader: qubodup.
 - License: CC0, as stated on the OpenGameArt asset page.
+
+Attack swing sound source:
+
+- Name: Swish - bamboo stick weapon swhoshes
+- URL: https://opengameart.org/content/swish-bamboo-stick-weapon-swhoshes
+- Local files: music/swish/swosh-01.ogg, music/swish/swosh-02.ogg, music/swish/swosh-03.ogg
+- Author/uploader: qubodup.
+- License: CC0, as stated on the OpenGameArt asset page.
+- Usage: Player light, heavy, and air attack start sound effects.

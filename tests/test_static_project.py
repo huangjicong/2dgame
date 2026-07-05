@@ -534,12 +534,18 @@ class StaticProjectTests(unittest.TestCase):
         self.assertIn("https://opengameart.org/content/2d-city-backgrounds", asset_note)
         self.assertIn("music/punch/qubodupPunch01.ogg", asset_note)
         self.assertIn("https://opengameart.org/content/punch", asset_note)
+        self.assertIn("Swish - bamboo stick weapon swhoshes", asset_note)
+        self.assertIn("https://opengameart.org/content/swish-bamboo-stick-weapon-swhoshes", asset_note)
+        self.assertIn("music/swish/swosh-01.ogg", asset_note)
         self.assertTrue((ROOT / "games/stickman_brawler/assets/stage/cartoon_city/backgrnd.png").exists())
         self.assertTrue((ROOT / "games/stickman_brawler/assets/stage/cartoon_city/backgrnd_480x600.png").exists())
         self.assertTrue((ROOT / "games/stickman_brawler/assets/stage/cartoon_city/backgrnd-2.png").exists())
         self.assertTrue((ROOT / "games/stickman_brawler/assets/music/punch/qubodupPunch01.ogg").exists())
         self.assertTrue((ROOT / "games/stickman_brawler/assets/music/punch/qubodupPunch02.ogg").exists())
         self.assertTrue((ROOT / "games/stickman_brawler/assets/music/punch/qubodupPunch03.ogg").exists())
+        self.assertTrue((ROOT / "games/stickman_brawler/assets/music/swish/swosh-01.ogg").exists())
+        self.assertTrue((ROOT / "games/stickman_brawler/assets/music/swish/swosh-02.ogg").exists())
+        self.assertTrue((ROOT / "games/stickman_brawler/assets/music/swish/swosh-03.ogg").exists())
 
     def test_stickman_brawler_music_source_is_documented(self) -> None:
         asset_note = read("games/stickman_brawler/assets/ASSET_SOURCE.md")
@@ -675,6 +681,27 @@ class StaticProjectTests(unittest.TestCase):
             "state = AIState.KNOCKED_DOWN",
         ]:
             self.assertIn(text, ai_script)
+
+    def test_stickman_player_has_double_jump_and_no_hit_stun_on_damage(self) -> None:
+        script = read("games/stickman_brawler/scripts/fighter.gd")
+
+        for text in [
+            "const PLAYER_MAX_JUMPS := 2",
+            "const ENEMY_MAX_JUMPS := 1",
+            "var jumps_remaining := PLAYER_MAX_JUMPS",
+            "var was_floorish := true",
+            "func max_jump_count() -> int:",
+            "return PLAYER_MAX_JUMPS if is_player else ENEMY_MAX_JUMPS",
+            "jumps_remaining = max_jump_count()",
+            "if can_accept_input() and jumps_remaining > 0:",
+            "jumps_remaining -= 1",
+            "was_floorish = false",
+            "if is_player:",
+            "hit_stun_timer = 0.0",
+            "else:",
+            "hit_stun_timer = HIT_STUN_DURATION",
+        ]:
+            self.assertIn(text, script)
 
     def test_stickman_player_attacks_can_hit_multiple_targets(self) -> None:
         script = read("games/stickman_brawler/scripts/fighter.gd")
@@ -818,6 +845,30 @@ class StaticProjectTests(unittest.TestCase):
         ]:
             self.assertIn(text, script)
 
+    def test_stickman_brawler_plays_attack_sfx_on_attack_start(self) -> None:
+        scene = read("games/stickman_brawler/scenes/Main.tscn")
+        script = read("games/stickman_brawler/scripts/main.gd")
+
+        self.assertIn('[node name="AttackAudioPlayer" type="AudioStreamPlayer" parent="."]', scene)
+        for text in [
+            "const ATTACK_SFX_PATHS := [",
+            "\"res://games/stickman_brawler/assets/music/swish/swosh-01.ogg\"",
+            "\"res://games/stickman_brawler/assets/music/swish/swosh-02.ogg\"",
+            "\"res://games/stickman_brawler/assets/music/swish/swosh-03.ogg\"",
+            "@onready var attack_audio_player: AudioStreamPlayer = %AttackAudioPlayer",
+            "var attack_sfx_streams: Array[AudioStream] = []",
+            "func setup_attack_sfx() -> void:",
+            "attack_sfx_streams.append(stream)",
+            "func play_attack_sfx(attack_name: String) -> void:",
+            "attack_audio_player.stream = attack_sfx_streams.pick_random()",
+            "attack_audio_player.play()",
+            "func _on_player_attack_started(attack_name: String) -> void:",
+            "play_attack_sfx(attack_name)",
+            "player.attack_started.connect(_on_player_attack_started)",
+            "setup_attack_sfx()",
+        ]:
+            self.assertIn(text, script)
+
     def test_stickman_brawler_player_has_three_lives(self) -> None:
         script = read("games/stickman_brawler/scripts/main.gd")
 
@@ -839,33 +890,21 @@ class StaticProjectTests(unittest.TestCase):
         ]:
             self.assertIn(text, script)
 
-    def test_stickman_brawler_plays_open_game_art_music(self) -> None:
+    def test_stickman_brawler_keeps_background_music_disabled(self) -> None:
         scene = read("games/stickman_brawler/scenes/Main.tscn")
         script = read("games/stickman_brawler/scripts/main.gd")
 
-        self.assertIn('[node name="MusicPlayer" type="AudioStreamPlayer" parent="."]', scene)
+        self.assertNotIn('[node name="MusicPlayer" type="AudioStreamPlayer" parent="."]', scene)
         self.assertNotIn('bus = &"Music"', scene)
         for text in [
-            "const BATTLE_MUSIC_PATH := \"res://games/stickman_brawler/assets/music/swinging_sweet.ogg\"",
-            "@onready var music_player: AudioStreamPlayer = %MusicPlayer",
-            "func _exit_tree() -> void:",
-            "music_player.stop()",
-            "music_player.stream = null",
-            "func should_play_music() -> bool:",
-            "return DisplayServer.get_name() != \"headless\"",
+            "const BATTLE_MUSIC_PATH",
+            "@onready var music_player",
             "func setup_music() -> void",
-            "AudioServer.set_bus_mute(0, false)",
-            "AudioServer.set_bus_volume_db(0, 0.0)",
             "ResourceLoader.load(BATTLE_MUSIC_PATH)",
-            "if battle_music is AudioStreamOggVorbis:",
-            "battle_music.loop = true",
-            "music_player.stream = battle_music",
-            "music_player.volume_db = -2.0",
-            "if should_play_music() and music_player.stream != null and not music_player.playing:",
             "music_player.play()",
             "setup_music()",
         ]:
-            self.assertIn(text, script)
+            self.assertNotIn(text, script)
 
     def test_stickman_brawler_allows_larger_explore_space_during_waves(self) -> None:
         script = read("games/stickman_brawler/scripts/main.gd")

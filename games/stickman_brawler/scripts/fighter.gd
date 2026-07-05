@@ -16,6 +16,8 @@ const FRICTION := 0.82
 const HIT_STUN_DURATION := 0.28
 const INVULNERABLE_DURATION := 0.65
 const KNOCKDOWN_RECOVERY_DURATION := 1.15
+const PLAYER_MAX_JUMPS := 2
+const ENEMY_MAX_JUMPS := 1
 const ANIMATIONS := {
 	"idle": "idle",
 	"run": "run",
@@ -67,6 +69,8 @@ var knockdown_recovery_velocity := Vector2.ZERO
 var current_attack_name := ""
 var current_pose_key := "idle"
 var last_input_direction := 1.0
+var jumps_remaining := PLAYER_MAX_JUMPS
+var was_floorish := true
 var dead := false
 
 func _ready() -> void:
@@ -90,6 +94,7 @@ func _physics_process(delta: float) -> void:
 	update_visible_pose()
 	move_and_slide()
 	global_position.y = minf(global_position.y, FLOOR_Y)
+	update_landing_state()
 
 func setup_fighter(is_player_controlled: bool, max_health_value: int, move_speed_value: float, damage_multiplier_value: float) -> void:
 	is_player = is_player_controlled
@@ -110,6 +115,8 @@ func setup_fighter(is_player_controlled: bool, max_health_value: int, move_speed
 	current_attack_name = ""
 	current_pose_key = "idle"
 	last_input_direction = 1.0
+	jumps_remaining = max_jump_count()
+	was_floorish = is_on_floorish()
 	play_animation("idle")
 
 func request_move(direction: float) -> void:
@@ -120,8 +127,12 @@ func request_move(direction: float) -> void:
 		apply_facing()
 
 func request_jump() -> void:
-	if can_accept_input() and is_on_floorish():
+	if is_on_floorish() and was_floorish:
+		jumps_remaining = max_jump_count()
+	if can_accept_input() and jumps_remaining > 0:
 		velocity.y = JUMP_SPEED
+		jumps_remaining -= 1
+		was_floorish = false
 		play_animation("jump")
 
 func request_light_attack() -> void:
@@ -145,11 +156,14 @@ func receive_hit(amount: int, knockback: Vector2, knockdown_probability: float =
 	var final_amount := maxi(1, amount)
 	health = maxi(0, health - final_amount)
 	velocity = knockback
-	hit_stun_timer = HIT_STUN_DURATION
 	invulnerable_timer = INVULNERABLE_DURATION
-	attack_timer = 0.0
-	attack_active_timer = 0.0
-	current_attack_name = ""
+	if is_player:
+		hit_stun_timer = 0.0
+	else:
+		hit_stun_timer = HIT_STUN_DURATION
+		attack_timer = 0.0
+		attack_active_timer = 0.0
+		current_attack_name = ""
 	damaged.emit(final_amount)
 	if health <= 0:
 		dead = true
@@ -260,6 +274,15 @@ func play_animation(animation_key: String) -> void:
 
 func is_on_floorish() -> bool:
 	return is_on_floor() or global_position.y >= FLOOR_Y - 0.5
+
+func max_jump_count() -> int:
+	return PLAYER_MAX_JUMPS if is_player else ENEMY_MAX_JUMPS
+
+func update_landing_state() -> void:
+	var now_floorish := is_on_floorish()
+	if now_floorish and not was_floorish:
+		jumps_remaining = max_jump_count()
+	was_floorish = now_floorish
 
 func update_visible_pose() -> void:
 	if pose_animator != null:
