@@ -975,6 +975,35 @@ class StaticProjectTests(unittest.TestCase):
         ]:
             self.assertIn(text, ai_script)
 
+    def test_stickman_brawler_shows_boss_health_bar(self) -> None:
+        scene = read("games/stickman_brawler/scenes/Main.tscn")
+        script = read("games/stickman_brawler/scripts/main.gd")
+
+        for text in [
+            '[node name="BossLabel" type="Label" parent="UI/HUD"]',
+            '[node name="BossHealthBar" type="ProgressBar" parent="UI/HUD"]',
+            "visible = false",
+            "text = \"Boss\"",
+        ]:
+            self.assertIn(text, scene)
+        for text in [
+            "@onready var boss_label: Label = %BossLabel",
+            "@onready var boss_health_bar: ProgressBar = %BossHealthBar",
+            "var boss_enemy_ref: StickmanFighter",
+            "if boss_enemy:",
+            "boss_enemy_ref = enemy",
+            "if fighter == boss_enemy_ref:",
+            "boss_enemy_ref = null",
+            "func update_boss_health_hud() -> void:",
+            "var boss_visible := boss_enemy_ref != null and boss_enemy_ref.is_alive()",
+            "boss_label.visible = boss_visible",
+            "boss_health_bar.visible = boss_visible",
+            "boss_health_bar.max_value = boss_enemy_ref.max_health",
+            "boss_health_bar.value = boss_enemy_ref.health",
+            "update_boss_health_hud()",
+        ]:
+            self.assertIn(text, script)
+
     def test_stickman_brawler_scene_and_main_flow_exist(self) -> None:
         scene = read("games/stickman_brawler/scenes/Main.tscn")
         script = read("games/stickman_brawler/scripts/main.gd")

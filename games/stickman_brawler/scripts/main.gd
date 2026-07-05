@@ -79,6 +79,8 @@ const WAVES := [
 @onready var rage_bar: ProgressBar = %RageBar
 @onready var progress_label: Label = %ProgressLabel
 @onready var weapon_label: Label = %WeaponLabel
+@onready var boss_label: Label = %BossLabel
+@onready var boss_health_bar: ProgressBar = %BossHealthBar
 @onready var feedback_label: Label = %FeedbackLabel
 @onready var menu_panel: Control = %MenuPanel
 @onready var pause_panel: Control = %PausePanel
@@ -95,6 +97,7 @@ var active_enemies: Array[StickmanFighter] = []
 var active_pickups: Array[Node2D] = []
 var active_weapon_pickups: Array[Node2D] = []
 var attack_slot_enemy: StickmanFighter
+var boss_enemy_ref: StickmanFighter
 var defeated_count := 0
 var combo_count := 0
 var player_lives := PLAYER_MAX_LIVES
@@ -429,6 +432,8 @@ func spawn_enemy(spawn_position: Vector2, elite_enemy: bool, boss_enemy: bool = 
 	enemy.add_child(collision)
 	enemy_container.add_child(enemy)
 	enemy.setup_fighter(false, 260 if boss_enemy else 125 if elite_enemy else 55, 245.0 if boss_enemy else 265.0 if elite_enemy else 235.0, 1.45 if boss_enemy else 1.25 if elite_enemy else 0.8)
+	if boss_enemy:
+		boss_enemy_ref = enemy
 	enemy.damaged.connect(_on_enemy_damaged)
 	enemy.knocked_down.connect(_on_enemy_knocked_down)
 	enemy.died.connect(_on_enemy_died)
@@ -485,6 +490,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			restart_game()
 
 func _on_enemy_died(fighter: StickmanFighter) -> void:
+	if fighter == boss_enemy_ref:
+		boss_enemy_ref = null
 	active_enemies.erase(fighter)
 	defeated_count += 1
 	feedback_label.text = "KO x%d" % defeated_count
@@ -668,6 +675,7 @@ func clear_enemies() -> void:
 	for child in enemy_container.get_children():
 		child.queue_free()
 	active_enemies.clear()
+	boss_enemy_ref = null
 
 func update_enemy_ai(delta: float) -> void:
 	for enemy in active_enemies:
@@ -712,12 +720,22 @@ func update_hud() -> void:
 	rage_bar.max_value = PLAYER_MAX_RAGE
 	rage_bar.value = player_rage
 	weapon_label.text = "Weapon: Fists" if player.equipped_weapon == "" else "Weapon: %s %d" % [String(StickmanFighter.WEAPON_STATS[player.equipped_weapon]["display_name"]), player.weapon_durability]
+	update_boss_health_hud()
 	if state == GameState.VICTORY:
 		progress_label.text = "Stage clear"
 	elif state == GameState.DEFEAT:
 		progress_label.text = "Try again"
 	else:
 		progress_label.text = "Lives %d  Wave %d / %d  KOs %d" % [player_lives, min(current_wave_index + 1, WAVES.size()), WAVES.size(), defeated_count]
+
+func update_boss_health_hud() -> void:
+	var boss_visible := boss_enemy_ref != null and boss_enemy_ref.is_alive()
+	boss_label.visible = boss_visible
+	boss_health_bar.visible = boss_visible
+	if not boss_visible:
+		return
+	boss_health_bar.max_value = boss_enemy_ref.max_health
+	boss_health_bar.value = boss_enemy_ref.health
 
 func handle_player_life_lost() -> void:
 	player_lives -= 1
