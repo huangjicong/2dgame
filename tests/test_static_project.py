@@ -807,7 +807,7 @@ class StaticProjectTests(unittest.TestCase):
         for text in [
             "class_name StickmanEnemyAI",
             "enum AIState { IDLE, CHASE, ATTACK, STUNNED, KNOCKED_DOWN, DEAD }",
-            "func setup(controlled_fighter: StickmanFighter, player_fighter: StickmanFighter, elite_enemy: bool) -> void",
+            "func setup(controlled_fighter: StickmanFighter, player_fighter: StickmanFighter, elite_enemy: bool, boss_enemy: bool = false) -> void",
             "func set_active(value: bool) -> void",
             "func update_ai(delta: float) -> void",
             "fighter.request_move(direction)",
@@ -848,6 +848,34 @@ class StaticProjectTests(unittest.TestCase):
         ]:
             self.assertIn(text, main_script)
 
+    def test_stickman_final_wave_has_boss_upgrade(self) -> None:
+        ai_script = read("games/stickman_brawler/scripts/enemy_ai.gd")
+        main_script = read("games/stickman_brawler/scripts/main.gd")
+
+        for text in [
+            "\"boss\": true",
+            "active_enemies.append(spawn_enemy(spawn_position, bool(wave[\"elite\"]), bool(wave.get(\"boss\", false))))",
+            "func spawn_enemy(spawn_position: Vector2, elite_enemy: bool, boss_enemy: bool = false) -> StickmanFighter:",
+            "enemy.name = \"Boss\" if boss_enemy else \"EliteEnemy\" if elite_enemy else \"Enemy\"",
+            "enemy.scale = Vector2(1.36, 1.36) if boss_enemy else Vector2(1.18, 1.18) if elite_enemy else Vector2.ONE",
+            "enemy.setup_fighter(false, 260 if boss_enemy else 125 if elite_enemy else 55, 245.0 if boss_enemy else 265.0 if elite_enemy else 235.0, 1.45 if boss_enemy else 1.25 if elite_enemy else 0.8)",
+            "ai.setup(enemy, player, elite_enemy, boss_enemy)",
+            "feedback_label.text = \"Boss incoming\" if bool(wave.get(\"boss\", false)) else \"Wave %d\" % (current_wave_index + 1)",
+        ]:
+            self.assertIn(text, main_script)
+        for text in [
+            "const BOSS_ATTACK_RANGE := 132.0",
+            "const BOSS_COOLDOWN := 0.72",
+            "var is_boss := false",
+            "func setup(controlled_fighter: StickmanFighter, player_fighter: StickmanFighter, elite_enemy: bool, boss_enemy: bool = false) -> void:",
+            "is_boss = boss_enemy",
+            "var range := BOSS_ATTACK_RANGE if is_boss else ELITE_ATTACK_RANGE if is_elite else STANDARD_ATTACK_RANGE",
+            "attack_cooldown = BOSS_COOLDOWN if is_boss else ELITE_COOLDOWN if is_elite else STANDARD_COOLDOWN",
+            "if is_boss and randf() > 0.28:",
+            "fighter.request_heavy_attack()",
+        ]:
+            self.assertIn(text, ai_script)
+
     def test_stickman_brawler_scene_and_main_flow_exist(self) -> None:
         scene = read("games/stickman_brawler/scenes/Main.tscn")
         script = read("games/stickman_brawler/scripts/main.gd")
@@ -864,7 +892,7 @@ class StaticProjectTests(unittest.TestCase):
             "const WAVES",
             "func start_game() -> void",
             "func spawn_wave() -> void",
-            "func spawn_enemy(spawn_position: Vector2, elite_enemy: bool) -> StickmanFighter",
+            "func spawn_enemy(spawn_position: Vector2, elite_enemy: bool, boss_enemy: bool = false) -> StickmanFighter",
             "func update_zone_lock() -> void",
             "func finish_game(victory: bool) -> void",
             "func restart_game() -> void",

@@ -53,6 +53,7 @@ const WAVES := [
 		"progress_gate": 1930.0,
 		"spawns": [Vector2(1620.0, 500.0)],
 		"elite": true,
+		"boss": true,
 		"stage_theme": "streets_night",
 	},
 ]
@@ -280,24 +281,24 @@ func spawn_wave() -> void:
 	progress_gate = float(wave["progress_gate"])
 	active_enemies.clear()
 	for spawn_position in wave["spawns"]:
-		active_enemies.append(spawn_enemy(spawn_position, bool(wave["elite"])))
-	feedback_label.text = "Wave %d" % (current_wave_index + 1)
+		active_enemies.append(spawn_enemy(spawn_position, bool(wave["elite"]), bool(wave.get("boss", false))))
+	feedback_label.text = "Boss incoming" if bool(wave.get("boss", false)) else "Wave %d" % (current_wave_index + 1)
 	feedback_timer = 1.0
 
 func apply_wave_stage_theme(wave: Dictionary) -> void:
 	setup_stage_art(str(wave.get("stage_theme", "cartoon_city")))
 
-func spawn_enemy(spawn_position: Vector2, elite_enemy: bool) -> StickmanFighter:
+func spawn_enemy(spawn_position: Vector2, elite_enemy: bool, boss_enemy: bool = false) -> StickmanFighter:
 	var enemy := StickmanFighter.new()
-	enemy.name = "EliteEnemy" if elite_enemy else "Enemy"
+	enemy.name = "Boss" if boss_enemy else "EliteEnemy" if elite_enemy else "Enemy"
 	enemy.global_position = spawn_position
-	enemy.scale = Vector2(1.18, 1.18) if elite_enemy else Vector2.ONE
-	enemy.modulate = Color(0.9, 0.18, 0.16, 1.0) if elite_enemy else Color(0.16, 0.18, 0.2, 1.0)
+	enemy.scale = Vector2(1.36, 1.36) if boss_enemy else Vector2(1.18, 1.18) if elite_enemy else Vector2.ONE
+	enemy.modulate = Color(0.55, 0.08, 0.1, 1.0) if boss_enemy else Color(0.9, 0.18, 0.16, 1.0) if elite_enemy else Color(0.16, 0.18, 0.2, 1.0)
 	var sprite := AnimatedSprite2D.new()
 	sprite.name = "AnimatedSprite2D"
 	enemy.add_child(sprite)
-	add_stickman_visual(enemy, Color(0.9, 0.18, 0.16, 1.0) if elite_enemy else Color(0.05, 0.05, 0.055, 1.0))
-	add_pose_animator(enemy, Color(0.9, 0.18, 0.16, 1.0) if elite_enemy else Color(0.05, 0.05, 0.055, 1.0))
+	add_stickman_visual(enemy, Color(0.55, 0.08, 0.1, 1.0) if boss_enemy else Color(0.9, 0.18, 0.16, 1.0) if elite_enemy else Color(0.05, 0.05, 0.055, 1.0))
+	add_pose_animator(enemy, Color(0.55, 0.08, 0.1, 1.0) if boss_enemy else Color(0.9, 0.18, 0.16, 1.0) if elite_enemy else Color(0.05, 0.05, 0.055, 1.0))
 	var collision := CollisionShape2D.new()
 	collision.name = "CollisionShape2D"
 	var shape := CapsuleShape2D.new()
@@ -307,14 +308,14 @@ func spawn_enemy(spawn_position: Vector2, elite_enemy: bool) -> StickmanFighter:
 	collision.position = Vector2(0.0, -38.0)
 	enemy.add_child(collision)
 	enemy_container.add_child(enemy)
-	enemy.setup_fighter(false, 125 if elite_enemy else 55, 265.0 if elite_enemy else 235.0, 1.25 if elite_enemy else 0.8)
+	enemy.setup_fighter(false, 260 if boss_enemy else 125 if elite_enemy else 55, 245.0 if boss_enemy else 265.0 if elite_enemy else 235.0, 1.45 if boss_enemy else 1.25 if elite_enemy else 0.8)
 	enemy.damaged.connect(_on_enemy_damaged)
 	enemy.knocked_down.connect(_on_enemy_knocked_down)
 	enemy.died.connect(_on_enemy_died)
 	var ai := StickmanEnemyAI.new()
 	ai.name = "EnemyAI"
 	enemy.add_child(ai)
-	ai.setup(enemy, player, elite_enemy)
+	ai.setup(enemy, player, elite_enemy, boss_enemy)
 	ai.set_active(true)
 	return enemy
 
