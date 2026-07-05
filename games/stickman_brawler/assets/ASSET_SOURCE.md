@@ -25,6 +25,7 @@ Stage background source:
 - Local files: stage/back.png, stage/fore.png, stage/tileset.png, stage/props/car.png, stage/props/barrel.png, stage/props/hydrant.png
 - Author/uploader: ansimuz.
 - License: CC0, as stated on the OpenGameArt asset page. Attribution "by ansimuz" is optional according to the page notice.
+- Usage: Later wave stage themes.
 
 Music sources:
 
@@ -40,7 +41,7 @@ Music sources:
 - Selected track: Swinging Sweet.ogg
 - Author/uploader: hernandack.
 - License: CC0, as stated on the OpenGameArt asset page.
-- Usage: Retained in the project, but background music is currently disabled.
+- Usage: Current low-volume battle background music.
 
 - Name: Beat 'Em Up Jazz Club
 - URL: https://opengameart.org/content/beat-em-up-jazz-club

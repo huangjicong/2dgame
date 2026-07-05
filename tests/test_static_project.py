@@ -954,7 +954,7 @@ class StaticProjectTests(unittest.TestCase):
         for text in [
             "const STAGE_ASSET_DIR := \"res://games/stickman_brawler/assets/stage/\"",
             "@onready var stage_art: Node2D = %OpenGameArtStage",
-            "func setup_stage_art() -> void:",
+            "func setup_stage_art(stage_theme: String = \"cartoon_city\") -> void:",
             "func add_stage_sprite(asset_name: String, position_value: Vector2, scale_value: Vector2, z_index_value: int) -> Sprite2D:",
             "var image := Image.load_from_file(ProjectSettings.globalize_path(STAGE_ASSET_DIR + asset_name))",
             "if image == null:",
@@ -966,6 +966,36 @@ class StaticProjectTests(unittest.TestCase):
             "setup_stage_art()",
         ]:
             self.assertIn(text, script)
+
+    def test_stickman_brawler_uses_streets_of_fight_for_later_waves(self) -> None:
+        script = read("games/stickman_brawler/scripts/main.gd")
+        asset_note = read("games/stickman_brawler/assets/ASSET_SOURCE.md")
+
+        for text in [
+            "\"stage_theme\": \"cartoon_city\"",
+            "\"stage_theme\": \"streets_day\"",
+            "\"stage_theme\": \"streets_night\"",
+            "func setup_stage_art(stage_theme: String = \"cartoon_city\") -> void:",
+            "match stage_theme:",
+            "\"streets_day\":",
+            "add_streets_of_fight_stage(false)",
+            "\"streets_night\":",
+            "add_streets_of_fight_stage(true)",
+            "func add_streets_of_fight_stage(night_variant: bool) -> void:",
+            "add_stage_sprite(\"back.png\", Vector2(0.0, 80.0), Vector2(3.4, 3.4), -30)",
+            "add_stage_sprite(\"fore.png\", Vector2(0.0, 288.0), Vector2(3.4, 3.4), -20)",
+            "func apply_wave_stage_theme(wave: Dictionary) -> void:",
+            "setup_stage_art(str(wave.get(\"stage_theme\", \"cartoon_city\")))",
+            "apply_wave_stage_theme(wave)",
+        ]:
+            self.assertIn(text, script)
+        for text in [
+            "Streets of Fight",
+            "stage/back.png",
+            "stage/fore.png",
+            "Usage: Later wave stage themes.",
+        ]:
+            self.assertIn(text, asset_note)
 
     def test_stickman_brawler_has_clear_ground_readability_layer(self) -> None:
         script = read("games/stickman_brawler/scripts/main.gd")

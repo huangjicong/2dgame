@@ -37,6 +37,7 @@ const WAVES := [
 		"progress_gate": 760.0,
 		"spawns": [Vector2(560.0, 500.0), Vector2(690.0, 500.0)],
 		"elite": false,
+		"stage_theme": "cartoon_city",
 	},
 	{
 		"explore_left": 360.0,
@@ -44,6 +45,7 @@ const WAVES := [
 		"progress_gate": 1360.0,
 		"spawns": [Vector2(1030.0, 500.0), Vector2(1160.0, 500.0), Vector2(1280.0, 500.0)],
 		"elite": false,
+		"stage_theme": "streets_day",
 	},
 	{
 		"explore_left": 920.0,
@@ -51,6 +53,7 @@ const WAVES := [
 		"progress_gate": 1930.0,
 		"spawns": [Vector2(1620.0, 500.0)],
 		"elite": true,
+		"stage_theme": "streets_night",
 	},
 ]
 
@@ -199,13 +202,31 @@ func play_attack_sfx(attack_name: String) -> void:
 	attack_audio_player.volume_db = -3.0 if attack_name == "attack_heavy" else -5.0
 	attack_audio_player.play()
 
-func setup_stage_art() -> void:
+func setup_stage_art(stage_theme: String = "cartoon_city") -> void:
 	for child in stage_art.get_children():
 		child.queue_free()
+	match stage_theme:
+		"streets_day":
+			add_streets_of_fight_stage(false)
+		"streets_night":
+			add_streets_of_fight_stage(true)
+		_:
+			add_cartoon_city_stage()
+	add_playable_ground_layer()
+
+func add_cartoon_city_stage() -> void:
 	add_stage_sprite("cartoon_city/backgrnd_480x600.png", Vector2(0.0, 48.0), Vector2(4.0, 4.0), -30)
 	add_stage_sprite("cartoon_city/backgrnd.png", Vector2(800.0, 104.0), Vector2(7.0, 7.0), -25)
 	add_stage_sprite("cartoon_city/backgrnd-2.png", Vector2(1560.0, 96.0), Vector2(4.4, 4.4), -25)
-	add_playable_ground_layer()
+
+func add_streets_of_fight_stage(night_variant: bool) -> void:
+	var back := add_stage_sprite("back.png", Vector2(0.0, 80.0), Vector2(3.4, 3.4), -30)
+	var fore := add_stage_sprite("fore.png", Vector2(0.0, 288.0), Vector2(3.4, 3.4), -20)
+	if night_variant:
+		if back != null:
+			back.modulate = Color(0.46, 0.52, 0.72, 1.0)
+		if fore != null:
+			fore.modulate = Color(0.58, 0.62, 0.82, 1.0)
 
 func add_playable_ground_layer() -> void:
 	var ground := Polygon2D.new()
@@ -253,6 +274,7 @@ func spawn_wave() -> void:
 		return
 	state = GameState.PLAYING
 	var wave: Dictionary = WAVES[current_wave_index]
+	apply_wave_stage_theme(wave)
 	explore_left = float(wave["explore_left"])
 	explore_right = float(wave["explore_right"])
 	progress_gate = float(wave["progress_gate"])
@@ -261,6 +283,9 @@ func spawn_wave() -> void:
 		active_enemies.append(spawn_enemy(spawn_position, bool(wave["elite"])))
 	feedback_label.text = "Wave %d" % (current_wave_index + 1)
 	feedback_timer = 1.0
+
+func apply_wave_stage_theme(wave: Dictionary) -> void:
+	setup_stage_art(str(wave.get("stage_theme", "cartoon_city")))
 
 func spawn_enemy(spawn_position: Vector2, elite_enemy: bool) -> StickmanFighter:
 	var enemy := StickmanFighter.new()
