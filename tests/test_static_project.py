@@ -801,6 +801,36 @@ class StaticProjectTests(unittest.TestCase):
         ]:
             self.assertIn(text, script)
 
+    def test_stickman_fighter_has_weapon_stats_and_durability(self) -> None:
+        script = read("games/stickman_brawler/scripts/fighter.gd")
+
+        for text in [
+            "const WEAPON_STATS := {",
+            "\"staff\": {",
+            "\"dagger\": {",
+            "\"hammer\": {",
+            "var equipped_weapon := \"\"",
+            "var weapon_durability := 0",
+            "func equip_weapon(weapon_type: String) -> void:",
+            "if not WEAPON_STATS.has(weapon_type):",
+            "equipped_weapon = weapon_type",
+            "weapon_durability = int(WEAPON_STATS[weapon_type][\"durability\"])",
+            "func clear_weapon() -> void:",
+            "equipped_weapon = \"\"",
+            "weapon_durability = 0",
+            "func get_weapon_attack_stat(stat_name: String, fallback: Variant) -> Variant:",
+            "return WEAPON_STATS[equipped_weapon].get(stat_name, fallback)",
+            "func spend_weapon_durability() -> void:",
+            "weapon_durability -= 1",
+            "if weapon_durability <= 0:",
+            "clear_weapon()",
+            "get_weapon_attack_stat(\"light_damage\", 14)",
+            "get_weapon_attack_stat(\"heavy_damage\", 24)",
+            "get_weapon_attack_stat(\"air_damage\", 18)",
+            "spend_weapon_durability()",
+        ]:
+            self.assertIn(text, script)
+
     def test_stickman_enemy_ai_exposes_decision_api(self) -> None:
         script = read("games/stickman_brawler/scripts/enemy_ai.gd")
 

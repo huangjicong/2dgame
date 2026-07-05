@@ -29,6 +29,83 @@ const STAMINA_REGEN_RATE := 42.0
 const DASH_SPEED := 760.0
 const DASH_DURATION := 0.18
 const DASH_INVULNERABLE_DURATION := 0.26
+const WEAPON_STATS := {
+	"staff": {
+		"display_name": "Staff",
+		"durability": 9,
+		"light_damage": 16,
+		"light_range": 122.0,
+		"light_duration": 0.34,
+		"light_active": 0.18,
+		"light_knockback": Vector2(520.0, -90.0),
+		"light_knockdown": 0.24,
+		"light_targets": 3,
+		"heavy_damage": 25,
+		"heavy_range": 144.0,
+		"heavy_duration": 0.52,
+		"heavy_active": 0.22,
+		"heavy_knockback": Vector2(720.0, -135.0),
+		"heavy_knockdown": 0.62,
+		"heavy_targets": 3,
+		"air_damage": 19,
+		"air_range": 110.0,
+		"air_duration": 0.36,
+		"air_active": 0.18,
+		"air_knockback": Vector2(560.0, 120.0),
+		"air_knockdown": 0.42,
+		"air_targets": 2,
+	},
+	"dagger": {
+		"display_name": "Dagger",
+		"durability": 14,
+		"light_damage": 12,
+		"light_range": 66.0,
+		"light_duration": 0.22,
+		"light_active": 0.13,
+		"light_knockback": Vector2(260.0, -45.0),
+		"light_knockdown": 0.08,
+		"light_targets": 2,
+		"heavy_damage": 20,
+		"heavy_range": 76.0,
+		"heavy_duration": 0.34,
+		"heavy_active": 0.16,
+		"heavy_knockback": Vector2(420.0, -70.0),
+		"heavy_knockdown": 0.22,
+		"heavy_targets": 2,
+		"air_damage": 16,
+		"air_range": 70.0,
+		"air_duration": 0.26,
+		"air_active": 0.14,
+		"air_knockback": Vector2(360.0, 80.0),
+		"air_knockdown": 0.18,
+		"air_targets": 2,
+	},
+	"hammer": {
+		"display_name": "Hammer",
+		"durability": 6,
+		"light_damage": 22,
+		"light_range": 88.0,
+		"light_duration": 0.44,
+		"light_active": 0.18,
+		"light_knockback": Vector2(680.0, -145.0),
+		"light_knockdown": 0.58,
+		"light_targets": 2,
+		"heavy_damage": 36,
+		"heavy_range": 106.0,
+		"heavy_duration": 0.66,
+		"heavy_active": 0.24,
+		"heavy_knockback": Vector2(920.0, -240.0),
+		"heavy_knockdown": 0.86,
+		"heavy_targets": 3,
+		"air_damage": 28,
+		"air_range": 92.0,
+		"air_duration": 0.5,
+		"air_active": 0.2,
+		"air_knockback": Vector2(760.0, 180.0),
+		"air_knockdown": 0.72,
+		"air_targets": 2,
+	},
+}
 const ANIMATIONS := {
 	"idle": "idle",
 	"run": "run",
@@ -86,6 +163,8 @@ var jumps_remaining := PLAYER_MAX_JUMPS
 var was_floorish := true
 var stamina := PLAYER_MAX_STAMINA
 var dash_timer := 0.0
+var equipped_weapon := ""
+var weapon_durability := 0
 var dead := false
 
 func _ready() -> void:
@@ -128,6 +207,7 @@ func setup_fighter(is_player_controlled: bool, max_health_value: int, move_speed
 	invulnerable_timer = 0.0
 	dash_timer = 0.0
 	stamina = PLAYER_MAX_STAMINA
+	clear_weapon()
 	attack_timer = 0.0
 	attack_active_timer = 0.0
 	attack_max_targets = 1
@@ -164,16 +244,22 @@ func request_light_attack() -> void:
 	if not can_accept_input():
 		return
 	face_attack_direction()
-	start_attack("attack_light", 14, 76.0, 0.32, 0.16, Vector2(360.0 * facing, -70.0), 0.18, 2)
+	var knockback: Vector2 = get_weapon_attack_stat("light_knockback", Vector2(360.0, -70.0))
+	knockback.x = absf(knockback.x) * facing
+	start_attack("attack_light", int(get_weapon_attack_stat("light_damage", 14)), float(get_weapon_attack_stat("light_range", 76.0)), float(get_weapon_attack_stat("light_duration", 0.32)), float(get_weapon_attack_stat("light_active", 0.16)), knockback, float(get_weapon_attack_stat("light_knockdown", 0.18)), int(get_weapon_attack_stat("light_targets", 2)))
 
 func request_heavy_attack() -> void:
 	if not can_accept_input():
 		return
 	face_attack_direction()
 	if not is_on_floorish():
-		start_attack("attack_air", 18, 72.0, 0.34, 0.18, Vector2(440.0 * facing, 130.0), 0.34, 2)
+		var air_knockback: Vector2 = get_weapon_attack_stat("air_knockback", Vector2(440.0, 130.0))
+		air_knockback.x = absf(air_knockback.x) * facing
+		start_attack("attack_air", int(get_weapon_attack_stat("air_damage", 18)), float(get_weapon_attack_stat("air_range", 72.0)), float(get_weapon_attack_stat("air_duration", 0.34)), float(get_weapon_attack_stat("air_active", 0.18)), air_knockback, float(get_weapon_attack_stat("air_knockdown", 0.34)), int(get_weapon_attack_stat("air_targets", 2)))
 		return
-	start_attack("attack_heavy", 24, 92.0, 0.48, 0.2, Vector2(620.0 * facing, -115.0), 0.55, 3)
+	var heavy_knockback: Vector2 = get_weapon_attack_stat("heavy_knockback", Vector2(620.0, -115.0))
+	heavy_knockback.x = absf(heavy_knockback.x) * facing
+	start_attack("attack_heavy", int(get_weapon_attack_stat("heavy_damage", 24)), float(get_weapon_attack_stat("heavy_range", 92.0)), float(get_weapon_attack_stat("heavy_duration", 0.48)), float(get_weapon_attack_stat("heavy_active", 0.2)), heavy_knockback, float(get_weapon_attack_stat("heavy_knockdown", 0.55)), int(get_weapon_attack_stat("heavy_targets", 3)))
 
 func request_attack_turn(direction: float) -> void:
 	if absf(direction) <= 0.01:
@@ -254,6 +340,7 @@ func apply_attack_to(target: StickmanFighter) -> void:
 		attack_has_landed = true
 		attack_hit_targets.append(target)
 		target.receive_hit(roundi(float(attack_damage) * damage_multiplier), attack_knockback, knockdown_chance)
+		spend_weapon_durability()
 
 func attack_is_active() -> bool:
 	return attack_active_timer > 0.0 and current_attack_name != ""
@@ -274,6 +361,28 @@ func start_attack(attack_name: String, damage_value: int, range_value: float, du
 	attack_hit_targets.clear()
 	play_animation(attack_name)
 	attack_started.emit(attack_name)
+
+func equip_weapon(weapon_type: String) -> void:
+	if not WEAPON_STATS.has(weapon_type):
+		return
+	equipped_weapon = weapon_type
+	weapon_durability = int(WEAPON_STATS[weapon_type]["durability"])
+
+func clear_weapon() -> void:
+	equipped_weapon = ""
+	weapon_durability = 0
+
+func get_weapon_attack_stat(stat_name: String, fallback: Variant) -> Variant:
+	if equipped_weapon == "" or not WEAPON_STATS.has(equipped_weapon):
+		return fallback
+	return WEAPON_STATS[equipped_weapon].get(stat_name, fallback)
+
+func spend_weapon_durability() -> void:
+	if equipped_weapon == "":
+		return
+	weapon_durability -= 1
+	if weapon_durability <= 0:
+		clear_weapon()
 
 func update_timers(delta: float) -> void:
 	hit_stun_timer = maxf(0.0, hit_stun_timer - delta)
