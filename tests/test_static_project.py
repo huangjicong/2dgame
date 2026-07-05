@@ -1606,6 +1606,39 @@ class StaticProjectTests(unittest.TestCase):
         self.assertIn("HealthBar", scene)
         self.assertIn("Camera2D", scene)
 
+    # --- Stage C: collision / hit / hitstop / combo ---
+
+    def test_kof_fighter_stage_c_files_exist(self) -> None:
+        for path in [
+            "games/kof_fighter/scripts/hit_system.gd",
+            "games/kof_fighter/scripts/effect_spawner.gd",
+        ]:
+            self.assertTrue((ROOT / path).exists(), f"missing {path}")
+
+    def test_kof_fighter_hit_system_resolves_attack_vs_body_boxes(self) -> None:
+        script = read("games/kof_fighter/scripts/hit_system.gd")
+
+        self.assertIn("class_name HitSystem", script)
+        # AABB overlap test between an attacker attack box and a defender body box
+        self.assertIn("func resolve_hits(attacker: KofFighter, defender: KofFighter) -> bool:", script)
+        self.assertIn("func boxes_overlap(a: Rect2, b: Rect2) -> bool:", script)
+        # Tracks landed hits per move to prevent multi-hit on the same target
+        self.assertIn("var landed_targets", script)
+        # Records combo counter
+        self.assertIn("combo_count", script)
+
+    def test_kof_fighter_effect_spawner_factory_table(self) -> None:
+        script = read("games/kof_fighter/scripts/effect_spawner.gd")
+
+        self.assertIn("class_name EffectSpawner", script)
+        self.assertIn("extends Node2D", script)
+        # Effect id table (KOF ExtendEffectRoutineTable): hit spark / block spark /
+        # screen shake / power max
+        self.assertIn("enum EffectId", script)
+        self.assertIn("func spawn(effect_id: int, position: Vector2, facing: int) -> void:", script)
+        for member in ["HIT_SPARK", "BLOCK_SPARK", "SCREEN_SHAKE", "POWER_MAX"]:
+            self.assertIn(member, script)
+
 
 if __name__ == "__main__":
     unittest.main()

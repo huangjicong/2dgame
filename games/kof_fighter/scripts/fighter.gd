@@ -122,6 +122,10 @@ func can_act() -> bool:
 	return interpreter.hitstop_ticks <= 0
 
 
+func is_alive() -> bool:
+	return not dead and health > 0
+
+
 # --- Internals -------------------------------------------------------------
 
 func _consume_input_request() -> void:

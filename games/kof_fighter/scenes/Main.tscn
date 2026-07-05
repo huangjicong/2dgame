@@ -1,8 +1,10 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://games/kof_fighter/scripts/main.gd" id="1_main"]
 [ext_resource type="Script" path="res://games/kof_fighter/scripts/fighter.gd" id="2_fighter"]
 [ext_resource type="Script" path="res://games/kof_fighter/scripts/pose_animator.gd" id="3_pose"]
+[ext_resource type="Script" path="res://games/kof_fighter/scripts/effect_spawner.gd" id="4_effect"]
+[ext_resource type="Script" path="res://games/kof_fighter/scripts/hit_system.gd" id="5_hit"]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_body"]
 radius = 18.0
@@ -31,6 +33,14 @@ default_color = Color(0.93, 0.87, 0.57, 1)
 unique_name_in_owner = true
 position = Vector2(576, 324)
 zoom = Vector2(1, 1)
+
+[node name="EffectSpawner" type="Node2D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("4_effect")
+
+[node name="HitSystem" type="Node2D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("5_hit")
 
 [node name="Player" type="CharacterBody2D" parent="."]
 unique_name_in_owner = true
@@ -101,3 +111,18 @@ layout_mode = 2
 max_value = 100.0
 value = 100.0
 fill_style = SubResource("StyleBoxFlat_enemy_health")
+
+[node name="ComboLabel" type="Label" parent="UI"]
+unique_name_in_owner = true
+anchor_left = 0.5
+anchor_top = 0.18
+anchor_right = 0.5
+anchor_bottom = 0.18
+offset_left = -90.0
+offset_top = -20.0
+offset_right = 90.0
+offset_bottom = 28.0
+grow_horizontal = 2
+horizontal_alignment = 1
+text = ""
+visible = false
