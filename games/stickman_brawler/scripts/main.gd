@@ -19,6 +19,9 @@ const ATTACK_SFX_PATHS := [
 ]
 const STAGE_ASSET_DIR := "res://games/stickman_brawler/assets/stage/"
 const PLAYER_MAX_LIVES := 3
+const COMBO_WINDOW := 1.25
+const COMBO_DAMAGE_STEP := 0.08
+const MAX_COMBO_DAMAGE_MULTIPLIER := 1.6
 const PLAYABLE_GROUND_Y := 500.0
 const PLAYER_START := Vector2(150.0, 500.0)
 const CAMERA_MIN_X := 576.0
@@ -68,6 +71,7 @@ var active_enemies: Array[StickmanFighter] = []
 var defeated_count := 0
 var combo_count := 0
 var player_lives := PLAYER_MAX_LIVES
+var combo_timer := 0.0
 var feedback_timer := 0.0
 var hit_stop_timer := 0.0
 var explore_left := STAGE_LEFT
@@ -107,6 +111,10 @@ func _process(delta: float) -> void:
 		resolve_attacks()
 		update_zone_lock()
 		update_camera()
+		if combo_timer > 0.0:
+			combo_timer = maxf(0.0, combo_timer - delta)
+			if combo_timer <= 0.0:
+				reset_combo()
 		if not player.is_alive():
 			handle_player_life_lost()
 	feedback_timer = maxf(0.0, feedback_timer - delta)
@@ -118,7 +126,6 @@ func start_game() -> void:
 	state = GameState.PLAYING
 	current_wave_index = 0
 	defeated_count = 0
-	combo_count = 0
 	player_lives = PLAYER_MAX_LIVES
 	feedback_timer = 0.0
 	hit_stop_timer = 0.0
@@ -126,6 +133,7 @@ func start_game() -> void:
 	player.global_position = PLAYER_START
 	player.velocity = Vector2.ZERO
 	player.setup_fighter(true, 120, 360.0, 1.0)
+	reset_combo()
 	result_panel.visible = false
 	clear_enemies()
 	spawn_wave()
@@ -313,8 +321,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _on_enemy_died(fighter: StickmanFighter) -> void:
 	active_enemies.erase(fighter)
 	defeated_count += 1
-	combo_count += 1
-	feedback_label.text = "KO x%d" % combo_count
+	feedback_label.text = "KO x%d" % defeated_count
 	feedback_timer = 1.2
 	if active_enemies.is_empty():
 		current_wave_index += 1
@@ -325,10 +332,24 @@ func _on_enemy_died(fighter: StickmanFighter) -> void:
 			call_deferred("spawn_wave")
 
 func _on_enemy_damaged(amount: int) -> void:
-	feedback_label.text = "Hit -%d" % amount
+	register_player_hit(amount)
 	feedback_timer = 0.35
 	play_hit_sfx()
 	apply_hit_stop(0.045)
+
+func register_player_hit(amount: int) -> void:
+	combo_count += 1
+	combo_timer = COMBO_WINDOW
+	player.damage_multiplier = get_combo_damage_multiplier()
+	feedback_label.text = "Combo x%d  -%d" % [combo_count, amount]
+
+func get_combo_damage_multiplier() -> float:
+	return minf(MAX_COMBO_DAMAGE_MULTIPLIER, 1.0 + float(maxi(combo_count - 1, 0)) * COMBO_DAMAGE_STEP)
+
+func reset_combo() -> void:
+	combo_count = 0
+	combo_timer = 0.0
+	player.damage_multiplier = 1.0
 
 func _on_enemy_knocked_down(fighter: StickmanFighter) -> void:
 	feedback_label.text = "Knockdown"

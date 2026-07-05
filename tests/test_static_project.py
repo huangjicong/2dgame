@@ -790,8 +790,34 @@ class StaticProjectTests(unittest.TestCase):
             "enemy.knocked_down.connect(_on_enemy_knocked_down)",
             "Engine.time_scale = 0.18",
             "Engine.time_scale = 1.0",
-            "feedback_label.text = \"Hit -%d\" % amount",
+            "register_player_hit(amount)",
             "feedback_label.text = \"Knockdown\"",
+        ]:
+            self.assertIn(text, script)
+
+    def test_stickman_brawler_has_combo_timer_and_damage_multiplier(self) -> None:
+        script = read("games/stickman_brawler/scripts/main.gd")
+
+        for text in [
+            "const COMBO_WINDOW := 1.25",
+            "const COMBO_DAMAGE_STEP := 0.08",
+            "const MAX_COMBO_DAMAGE_MULTIPLIER := 1.6",
+            "var combo_timer := 0.0",
+            "func register_player_hit(amount: int) -> void:",
+            "combo_count += 1",
+            "combo_timer = COMBO_WINDOW",
+            "player.damage_multiplier = get_combo_damage_multiplier()",
+            "func get_combo_damage_multiplier() -> float:",
+            "return minf(MAX_COMBO_DAMAGE_MULTIPLIER, 1.0 + float(maxi(combo_count - 1, 0)) * COMBO_DAMAGE_STEP)",
+            "func reset_combo() -> void:",
+            "combo_count = 0",
+            "combo_timer = 0.0",
+            "player.damage_multiplier = 1.0",
+            "combo_timer = maxf(0.0, combo_timer - delta)",
+            "if combo_timer <= 0.0:",
+            "reset_combo()",
+            "register_player_hit(amount)",
+            "feedback_label.text = \"Combo x%d  -%d\" % [combo_count, amount]",
         ]:
             self.assertIn(text, script)
 
