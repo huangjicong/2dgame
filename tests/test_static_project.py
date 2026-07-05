@@ -901,6 +901,37 @@ class StaticProjectTests(unittest.TestCase):
         ]:
             self.assertIn(text, script)
 
+    def test_stickman_brawler_has_menu_and_pause_flow(self) -> None:
+        scene = read("games/stickman_brawler/scenes/Main.tscn")
+        script = read("games/stickman_brawler/scripts/main.gd")
+
+        for text in [
+            '[node name="MenuPanel" type="PanelContainer" parent="UI"]',
+            '[node name="PausePanel" type="PanelContainer" parent="UI"]',
+            'text = "STICKMAN BRAWLER"',
+            'text = "PAUSED"',
+        ]:
+            self.assertIn(text, scene)
+        for text in [
+            "enum GameState { MENU, READY, PLAYING, PAUSED, WAVE_CLEAR, VICTORY, DEFEAT }",
+            "@onready var menu_panel: Control = %MenuPanel",
+            "@onready var pause_panel: Control = %PausePanel",
+            "func show_main_menu() -> void:",
+            "state = GameState.MENU",
+            "menu_panel.visible = true",
+            "pause_panel.visible = false",
+            "func toggle_pause() -> void:",
+            "set_paused(state != GameState.PAUSED)",
+            "func set_paused(value: bool) -> void:",
+            "state = GameState.PAUSED if value else GameState.PLAYING",
+            "get_tree().paused = value",
+            "if event.keycode == KEY_ENTER and state == GameState.MENU:",
+            "start_game()",
+            "if event.keycode == KEY_ESCAPE and (state == GameState.PLAYING or state == GameState.PAUSED):",
+            "toggle_pause()",
+        ]:
+            self.assertIn(text, script)
+
     def test_stickman_brawler_has_hit_feedback_hooks(self) -> None:
         script = read("games/stickman_brawler/scripts/main.gd")
 

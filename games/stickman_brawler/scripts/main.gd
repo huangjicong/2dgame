@@ -4,7 +4,7 @@ const StickmanFighter = preload("res://games/stickman_brawler/scripts/fighter.gd
 const StickmanEnemyAI = preload("res://games/stickman_brawler/scripts/enemy_ai.gd")
 const StickmanPoseAnimator = preload("res://games/stickman_brawler/scripts/pose_animator.gd")
 
-enum GameState { READY, PLAYING, WAVE_CLEAR, VICTORY, DEFEAT }
+enum GameState { MENU, READY, PLAYING, PAUSED, WAVE_CLEAR, VICTORY, DEFEAT }
 
 const BATTLE_MUSIC_PATH := "res://games/stickman_brawler/assets/music/swinging_sweet.ogg"
 const PUNCH_SFX_PATHS := [
@@ -64,6 +64,8 @@ const WAVES := [
 @onready var health_bar: ProgressBar = %HealthBar
 @onready var progress_label: Label = %ProgressLabel
 @onready var feedback_label: Label = %FeedbackLabel
+@onready var menu_panel: Control = %MenuPanel
+@onready var pause_panel: Control = %PausePanel
 @onready var result_panel: Control = %ResultPanel
 @onready var result_label: Label = %ResultLabel
 @onready var stage_art: Node2D = %OpenGameArtStage
@@ -91,6 +93,7 @@ var punch_sfx_streams: Array[AudioStream] = []
 var attack_sfx_streams: Array[AudioStream] = []
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	setup_stage_art()
 	setup_music()
 	setup_hit_sfx()
@@ -98,7 +101,7 @@ func _ready() -> void:
 	camera_base_position = camera.offset
 	if not player.attack_started.is_connected(_on_player_attack_started):
 		player.attack_started.connect(_on_player_attack_started)
-	start_game()
+	show_main_menu()
 
 func _exit_tree() -> void:
 	if music_player != null:
@@ -117,6 +120,9 @@ func _process(delta: float) -> void:
 		if hit_stop_timer <= 0.0:
 			Engine.time_scale = 1.0
 	update_screen_shake(delta)
+	if state == GameState.PAUSED:
+		update_hud()
+		return
 	if state == GameState.PLAYING:
 		handle_player_input()
 		update_enemy_attack_slot()
@@ -135,7 +141,19 @@ func _process(delta: float) -> void:
 		feedback_label.text = ""
 	update_hud()
 
+func show_main_menu() -> void:
+	state = GameState.MENU
+	get_tree().paused = false
+	Engine.time_scale = 1.0
+	menu_panel.visible = true
+	pause_panel.visible = false
+	result_panel.visible = false
+	feedback_label.text = ""
+	clear_enemies()
+	update_hud()
+
 func start_game() -> void:
+	get_tree().paused = false
 	state = GameState.PLAYING
 	current_wave_index = 0
 	defeated_count = 0
@@ -146,6 +164,8 @@ func start_game() -> void:
 	shake_strength = 0.0
 	camera.offset = camera_base_position
 	Engine.time_scale = 1.0
+	menu_panel.visible = false
+	pause_panel.visible = false
 	player.global_position = PLAYER_START
 	player.velocity = Vector2.ZERO
 	player.setup_fighter(true, 120, 360.0, 1.0)
@@ -154,6 +174,16 @@ func start_game() -> void:
 	clear_enemies()
 	spawn_wave()
 	play_music_if_available()
+	update_hud()
+
+func toggle_pause() -> void:
+	set_paused(state != GameState.PAUSED)
+
+func set_paused(value: bool) -> void:
+	state = GameState.PAUSED if value else GameState.PLAYING
+	get_tree().paused = value
+	pause_panel.visible = value
+	feedback_label.text = "" if value else feedback_label.text
 	update_hud()
 
 func should_play_audio() -> bool:
@@ -351,11 +381,13 @@ func handle_player_input() -> void:
 		player.request_light_attack()
 	if Input.is_key_pressed(KEY_K):
 		player.request_heavy_attack()
-	if Input.is_key_pressed(KEY_R) and state != GameState.PLAYING:
-		restart_game()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_ENTER and state == GameState.MENU:
+			start_game()
+		if event.keycode == KEY_ESCAPE and (state == GameState.PLAYING or state == GameState.PAUSED):
+			toggle_pause()
 		if event.keycode == KEY_R:
 			restart_game()
 
