@@ -1465,6 +1465,94 @@ class StaticProjectTests(unittest.TestCase):
         ]:
             self.assertIn(text, script)
 
+    # ------------------------------------------------------------------
+    # kof_fighter: KOF'97-style 1v1 fighting game (data-driven engine)
+    # ------------------------------------------------------------------
+
+    def test_kof_fighter_files_exist(self) -> None:
+        for path in [
+            "games/kof_fighter/scripts/hit_box.gd",
+            "games/kof_fighter/scripts/frame_data.gd",
+            "games/kof_fighter/scripts/move_data.gd",
+            "games/kof_fighter/scripts/move_interpreter.gd",
+            "games/kof_fighter/scripts/character_data.gd",
+        ]:
+            self.assertTrue((ROOT / path).exists(), f"missing {path}")
+
+    def test_kof_fighter_hit_box_defines_type_tagged_rect(self) -> None:
+        script = read("games/kof_fighter/scripts/hit_box.gd")
+
+        self.assertIn("class_name HitBox", script)
+        self.assertIn("extends Resource", script)
+        self.assertIn("enum BoxType { BODY, ATTACK, THROW, CLASH }", script)
+        self.assertIn("@export var box_type: int", script)
+        self.assertIn("@export var rect: Rect2", script)
+
+    def test_kof_fighter_frame_data_mirrors_kof_mov_record(self) -> None:
+        script = read("games/kof_fighter/scripts/frame_data.gd")
+
+        self.assertIn("class_name FrameData", script)
+        self.assertIn("@export var span_ticks: int", script)
+        self.assertIn("@export var hitboxes: Array[HitBox]", script)
+        self.assertIn("@export var velocity_delta: Vector2", script)
+        self.assertIn("@export var sound_id: int", script)
+        self.assertIn("@export var spawn_effect: int", script)
+        # Cancel flags bitfield (recovery flags): CANCEL_SPECIAL/SUPER/NORMAL
+        self.assertIn("const CANCEL_NORMAL", script)
+        self.assertIn("const CANCEL_SPECIAL", script)
+        self.assertIn("const CANCEL_SUPER", script)
+        self.assertIn("@export var cancel_flags: int", script)
+
+    def test_kof_fighter_move_data_defines_ordered_frames(self) -> None:
+        script = read("games/kof_fighter/scripts/move_data.gd")
+
+        self.assertIn("class_name MoveData", script)
+        self.assertIn("@export var frames: Array[FrameData]", script)
+        self.assertIn("@export var loop: bool", script)
+        self.assertIn("@export var motion: Array[int]", script)
+        self.assertIn("@export var button: String", script)
+        self.assertIn("@export var damage: int", script)
+        self.assertIn("@export var knockback: Vector2", script)
+        # MoveKind enum distinguishing normal/special/super
+        self.assertIn("enum MoveKind { NORMAL, SPECIAL, SUPER }", script)
+        self.assertIn("@export var kind: int", script)
+
+    def test_kof_fighter_move_interpreter_advances_in_ticks(self) -> None:
+        script = read("games/kof_fighter/scripts/move_interpreter.gd")
+
+        self.assertIn("class_name MoveInterpreter", script)
+        self.assertIn("extends RefCounted", script)
+        # Core tick advance: burn hitstop first, then span_ticks, then read next frame
+        self.assertIn("var hitstop_ticks: int", script)
+        self.assertIn("var current_frame_index: int", script)
+        self.assertIn("var span_remaining: int", script)
+        self.assertIn("func play(move: MoveData) -> void:", script)
+        self.assertIn("func advance_tick() -> void:", script)
+        self.assertIn("func get_current_frame() -> FrameData:", script)
+        self.assertIn("func get_active_hitboxes() -> Array[HitBox]:", script)
+        self.assertIn("func is_finished() -> bool:", script)
+        self.assertIn("func apply_hitstop(ticks: int) -> void:", script)
+
+    def test_kof_fighter_move_interpreter_handles_hitstop_and_loop(self) -> None:
+        script = read("games/kof_fighter/scripts/move_interpreter.gd")
+        # Hitstop gates frame advance (KOF FreezeDelayTime behavior)
+        self.assertIn("if hitstop_ticks > 0:", script)
+        # Looping moves reset to first frame instead of finishing
+        self.assertIn("current_frame_index = 0", script)
+
+    def test_kof_fighter_character_data_maps_move_ids(self) -> None:
+        script = read("games/kof_fighter/scripts/character_data.gd")
+
+        self.assertIn("class_name CharacterData", script)
+        self.assertIn("extends Resource", script)
+        self.assertIn("@export var display_name: String", script)
+        self.assertIn("@export var moves: Dictionary", script)
+        self.assertIn("func get_move(move_id: String) -> MoveData:", script)
+        self.assertIn("func get_move_ids() -> Array:", script)
+        # Standard move ids a hero must define
+        for move_id in ['"idle"', '"walk_forward"', '"jump"', '"stand_lp"', '"crouch"', '"hit_stun"']:
+            self.assertIn(move_id, script)
+
 
 if __name__ == "__main__":
     unittest.main()
