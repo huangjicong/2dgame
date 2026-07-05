@@ -14,12 +14,12 @@ class StaticProjectTests(unittest.TestCase):
         project = read("project.godot")
 
         self.assertIn('config/name="2D Game Collection"', project)
-        self.assertIn('run/main_scene="res://games/guandan/scenes/Main.tscn"', project)
+        self.assertIn('run/main_scene="res://games/kof_fighter/scenes/Main.tscn"', project)
 
-    def test_project_points_to_guandan_main_scene(self) -> None:
+    def test_project_points_to_kof_fighter_main_scene(self) -> None:
         project = read("project.godot")
 
-        self.assertIn('run/main_scene="res://games/guandan/scenes/Main.tscn"', project)
+        self.assertIn('run/main_scene="res://games/kof_fighter/scenes/Main.tscn"', project)
 
     def test_guandan_scene_and_scripts_exist(self) -> None:
         scene = read("games/guandan/scenes/Main.tscn")
@@ -1710,6 +1710,52 @@ class StaticProjectTests(unittest.TestCase):
     def test_kof_fighter_main_scene_shows_power_gauge(self) -> None:
         scene = read("games/kof_fighter/scenes/Main.tscn")
         self.assertIn("PowerGauge", scene)
+
+    # --- Stage F: AI opponent + round/match flow ---
+
+    def test_kof_fighter_stage_f_files_exist(self) -> None:
+        for path in [
+            "games/kof_fighter/scripts/ai_controller.gd",
+        ]:
+            self.assertTrue((ROOT / path).exists(), f"missing {path}")
+
+    def test_kof_fighter_ai_controller_uses_state_machine(self) -> None:
+        script = read("games/kof_fighter/scripts/ai_controller.gd")
+
+        self.assertIn("class_name AiController", script)
+        self.assertIn("extends Node", script)
+        # KOF-pattern: AI is a behavior that writes move ids into the fighter
+        self.assertIn("var fighter: KofFighter", script)
+        self.assertIn("var target: KofFighter", script)
+        self.assertIn("enum AIState", script)
+        # States covering approach / poke / attack / retreat / defend
+        for state in ["APPROACH", "ATTACK", "RETREAT", "DEFEND"]:
+            self.assertIn(state, script)
+        self.assertIn("func setup(self_fighter: KofFighter, foe: KofFighter) -> void:", script)
+        self.assertIn("func update_ai(delta: float) -> void:", script)
+
+    def test_kof_fighter_main_directs_rounds_and_match(self) -> None:
+        script = read("games/kof_fighter/scripts/main.gd")
+
+        # Round-state machine (intro/fight/KO/time-over/round-over/match-over)
+        self.assertIn("enum RoundState", script)
+        for state in ["INTRO", "FIGHT", "KO", "MATCH_OVER"]:
+            self.assertIn(state, script)
+        # Best-of-3 (first to 2 round wins)
+        self.assertIn("ROUNDS_TO_WIN", script)
+        self.assertIn("var player_round_wins", script)
+        self.assertIn("var enemy_round_wins", script)
+        # Round timer
+        self.assertIn("ROUND_TIME", script)
+        self.assertIn("var time_left", script)
+        # AI controller is driven from the match
+        self.assertIn("var ai: AiController", script)
+        self.assertIn("ai.update_ai", script)
+
+    def test_kof_fighter_main_scene_runs_as_main_scene(self) -> None:
+        # The match must be runnable: project.godot's main_scene points at it.
+        project = read("project.godot")
+        self.assertIn('run/main_scene="res://games/kof_fighter/scenes/Main.tscn"', project)
 
 
 if __name__ == "__main__":

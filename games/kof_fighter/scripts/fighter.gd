@@ -143,6 +143,12 @@ func is_alive() -> bool:
 	return not dead and health > 0
 
 
+func is_on_floorish_ai() -> bool:
+	# Exposed for the AI's anti-air decision; the player is "airborne" when
+	# clearly above the floor line.
+	return global_position.y >= FLOOR_Y - 2.0
+
+
 # --- Internals -------------------------------------------------------------
 
 func _consume_input_request() -> void:
