@@ -530,6 +530,7 @@ func try_special_attack() -> void:
 func apply_special_attack() -> void:
 	player_rage = 0.0
 	var hit_count := 0
+	spawn_special_range_preview()
 	for enemy in active_enemies:
 		if enemy == null or not enemy.is_alive():
 			continue
@@ -560,8 +561,63 @@ func _on_enemy_knocked_down(fighter: StickmanFighter) -> void:
 	apply_screen_shake(9.0, 0.18)
 	apply_hit_stop(0.07)
 
-func _on_player_attack_started(attack_name: String) -> void:
+func _on_player_attack_started(attack_name: String, range_value: float, attack_origin_value: Vector2, facing_value: float) -> void:
 	play_attack_sfx(attack_name)
+	spawn_attack_range_preview(attack_name, range_value, attack_origin_value, facing_value)
+
+func spawn_attack_range_preview(attack_name: String, range_value: float, attack_origin_value: Vector2, facing_value: float) -> void:
+	var preview := Polygon2D.new()
+	preview.name = "AttackRangePreview"
+	var center := player.global_position + Vector2(attack_origin_value.x * facing_value, attack_origin_value.y)
+	var half_height := 28.0 if attack_name == "attack_light" else 38.0
+	var start_x := -range_value * 0.24
+	var end_x := range_value
+	preview.global_position = center
+	preview.polygon = PackedVector2Array([
+		Vector2(start_x * facing_value, -half_height),
+		Vector2(end_x * facing_value, -half_height),
+		Vector2((end_x + 20.0) * facing_value, 0.0),
+		Vector2(end_x * facing_value, half_height),
+		Vector2(start_x * facing_value, half_height),
+	])
+	preview.color = Color(1.0, 0.82, 0.24, 0.24)
+	preview.z_index = 25
+	add_child(preview)
+
+	var outline := Line2D.new()
+	outline.name = "AttackRangeOutline"
+	outline.points = preview.polygon
+	outline.closed = true
+	outline.width = 3.0
+	outline.default_color = Color(1.0, 0.9, 0.28, 0.78)
+	preview.add_child(outline)
+
+	var tween := create_tween()
+	tween.tween_property(preview, "modulate:a", 0.0, 0.16)
+	tween.tween_callback(preview.queue_free)
+
+func spawn_special_range_preview() -> void:
+	var preview := Polygon2D.new()
+	preview.name = "SpecialRangePreview"
+	preview.global_position = player.global_position + Vector2(0.0, -38.0)
+	var points := PackedVector2Array()
+	for index in range(32):
+		points.append(Vector2(SPECIAL_ATTACK_RADIUS, 0.0).rotated(TAU * float(index) / 32.0))
+	preview.polygon = points
+	preview.color = Color(1.0, 0.28, 0.12, 0.18)
+	preview.z_index = 24
+	add_child(preview)
+	var outline := Line2D.new()
+	outline.name = "SpecialRangeOutline"
+	outline.points = points
+	outline.closed = true
+	outline.width = 4.0
+	outline.default_color = Color(1.0, 0.45, 0.18, 0.85)
+	preview.add_child(outline)
+	var tween := create_tween()
+	tween.tween_property(preview, "scale", Vector2(1.12, 1.12), 0.18)
+	tween.parallel().tween_property(preview, "modulate:a", 0.0, 0.18)
+	tween.tween_callback(preview.queue_free)
 
 func update_pickups() -> void:
 	for pickup in active_pickups.duplicate():

@@ -6,7 +6,7 @@ const StickmanPoseAnimator = preload("res://games/stickman_brawler/scripts/pose_
 signal damaged(amount: int)
 signal died(fighter: StickmanFighter)
 signal knocked_down(fighter: StickmanFighter)
-signal attack_started(attack_name: String)
+signal attack_started(attack_name: String, range_value: float, attack_origin_value: Vector2, facing_value: float)
 signal attack_finished(attack_name: String)
 
 const GRAVITY := 1650.0
@@ -361,7 +361,7 @@ func start_attack(attack_name: String, damage_value: int, range_value: float, du
 	attack_has_landed = false
 	attack_hit_targets.clear()
 	play_animation(attack_name)
-	attack_started.emit(attack_name)
+	attack_started.emit(attack_name, attack_range, attack_origin, facing)
 
 func equip_weapon(weapon_type: String) -> void:
 	if not WEAPON_STATS.has(weapon_type):

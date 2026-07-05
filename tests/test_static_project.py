@@ -1144,6 +1144,33 @@ class StaticProjectTests(unittest.TestCase):
         ]:
             self.assertIn(text, script)
 
+    def test_stickman_brawler_shows_attack_range_preview(self) -> None:
+        fighter_script = read("games/stickman_brawler/scripts/fighter.gd")
+        main_script = read("games/stickman_brawler/scripts/main.gd")
+
+        for text in [
+            "signal attack_started(attack_name: String, range_value: float, attack_origin_value: Vector2, facing_value: float)",
+            "attack_started.emit(attack_name, attack_range, attack_origin, facing)",
+        ]:
+            self.assertIn(text, fighter_script)
+        for text in [
+            "player.attack_started.connect(_on_player_attack_started)",
+            "func _on_player_attack_started(attack_name: String, range_value: float, attack_origin_value: Vector2, facing_value: float) -> void:",
+            "spawn_attack_range_preview(attack_name, range_value, attack_origin_value, facing_value)",
+            "func spawn_attack_range_preview(attack_name: String, range_value: float, attack_origin_value: Vector2, facing_value: float) -> void:",
+            "preview.name = \"AttackRangePreview\"",
+            "var center := player.global_position + Vector2(attack_origin_value.x * facing_value, attack_origin_value.y)",
+            "preview.polygon = PackedVector2Array([",
+            "outline.name = \"AttackRangeOutline\"",
+            "tween.tween_property(preview, \"modulate:a\", 0.0, 0.16)",
+            "func spawn_special_range_preview() -> void:",
+            "preview.name = \"SpecialRangePreview\"",
+            "for index in range(32):",
+            "SPECIAL_ATTACK_RADIUS",
+            "spawn_special_range_preview()",
+        ]:
+            self.assertIn(text, main_script)
+
     def test_stickman_brawler_has_combo_timer_and_damage_multiplier(self) -> None:
         script = read("games/stickman_brawler/scripts/main.gd")
 
