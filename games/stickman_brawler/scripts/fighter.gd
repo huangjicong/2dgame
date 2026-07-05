@@ -150,6 +150,16 @@ func request_heavy_attack() -> void:
 		return
 	start_attack("attack_heavy", 24, 92.0, 0.48, 0.2, Vector2(620.0 * facing, -115.0), 0.55, 3)
 
+func request_attack_turn(direction: float) -> void:
+	if absf(direction) <= 0.01:
+		return
+	if not attack_can_turn():
+		return
+	facing = signf(direction)
+	last_input_direction = facing
+	attack_knockback.x = absf(attack_knockback.x) * facing
+	apply_facing()
+
 func receive_hit(amount: int, knockback: Vector2, knockdown_probability: float = 0.0) -> void:
 	if dead or invulnerable_timer > 0.0:
 		return
@@ -203,6 +213,9 @@ func apply_attack_to(target: StickmanFighter) -> void:
 
 func attack_is_active() -> bool:
 	return attack_active_timer > 0.0 and current_attack_name != ""
+
+func attack_can_turn() -> bool:
+	return attack_timer > 0.0 and not attack_has_landed
 
 func start_attack(attack_name: String, damage_value: int, range_value: float, duration: float, active_duration: float, knockback: Vector2, knockdown_probability: float, max_targets: int) -> void:
 	current_attack_name = attack_name

@@ -83,6 +83,9 @@ shape = SubResource("CapsuleShape2D_player")
 [node name="EnemyContainer" type="Node2D" parent="."]
 unique_name_in_owner = true
 
+[node name="MusicPlayer" type="AudioStreamPlayer" parent="."]
+unique_name_in_owner = true
+
 [node name="HitAudioPlayer" type="AudioStreamPlayer" parent="."]
 unique_name_in_owner = true
 

@@ -6,6 +6,7 @@ const StickmanPoseAnimator = preload("res://games/stickman_brawler/scripts/pose_
 
 enum GameState { READY, PLAYING, WAVE_CLEAR, VICTORY, DEFEAT }
 
+const BATTLE_MUSIC_PATH := "res://games/stickman_brawler/assets/music/swinging_sweet.ogg"
 const PUNCH_SFX_PATHS := [
 	"res://games/stickman_brawler/assets/music/punch/qubodupPunch01.ogg",
 	"res://games/stickman_brawler/assets/music/punch/qubodupPunch02.ogg",
@@ -57,6 +58,7 @@ const WAVES := [
 @onready var result_panel: Control = %ResultPanel
 @onready var result_label: Label = %ResultLabel
 @onready var stage_art: Node2D = %OpenGameArtStage
+@onready var music_player: AudioStreamPlayer = %MusicPlayer
 @onready var hit_audio_player: AudioStreamPlayer = %HitAudioPlayer
 @onready var attack_audio_player: AudioStreamPlayer = %AttackAudioPlayer
 
@@ -76,6 +78,7 @@ var attack_sfx_streams: Array[AudioStream] = []
 
 func _ready() -> void:
 	setup_stage_art()
+	setup_music()
 	setup_hit_sfx()
 	setup_attack_sfx()
 	if not player.attack_started.is_connected(_on_player_attack_started):
@@ -83,6 +86,9 @@ func _ready() -> void:
 	start_game()
 
 func _exit_tree() -> void:
+	if music_player != null:
+		music_player.stop()
+		music_player.stream = null
 	if hit_audio_player != null:
 		hit_audio_player.stop()
 		hit_audio_player.stream = null
@@ -123,10 +129,23 @@ func start_game() -> void:
 	result_panel.visible = false
 	clear_enemies()
 	spawn_wave()
+	play_music_if_available()
 	update_hud()
 
 func should_play_audio() -> bool:
 	return DisplayServer.get_name() != "headless"
+
+func setup_music() -> void:
+	var battle_music := ResourceLoader.load(BATTLE_MUSIC_PATH)
+	if battle_music is AudioStreamOggVorbis:
+		battle_music.loop = true
+	if battle_music is AudioStream:
+		music_player.stream = battle_music
+		music_player.volume_db = -16.0
+
+func play_music_if_available() -> void:
+	if should_play_audio() and music_player.stream != null and not music_player.playing:
+		music_player.play()
 
 func setup_hit_sfx() -> void:
 	punch_sfx_streams.clear()
@@ -276,6 +295,7 @@ func handle_player_input() -> void:
 	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
 		direction += 1.0
 	player.request_move(direction)
+	player.request_attack_turn(direction)
 	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_SPACE):
 		player.request_jump()
 	if Input.is_key_pressed(KEY_J):

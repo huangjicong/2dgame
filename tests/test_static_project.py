@@ -703,6 +703,22 @@ class StaticProjectTests(unittest.TestCase):
         ]:
             self.assertIn(text, script)
 
+    def test_stickman_player_attack_startup_can_turn(self) -> None:
+        fighter_script = read("games/stickman_brawler/scripts/fighter.gd")
+        main_script = read("games/stickman_brawler/scripts/main.gd")
+
+        for text in [
+            "func request_attack_turn(direction: float) -> void:",
+            "if not attack_can_turn():",
+            "facing = signf(direction)",
+            "last_input_direction = facing",
+            "apply_facing()",
+            "func attack_can_turn() -> bool:",
+            "return attack_timer > 0.0 and not attack_has_landed",
+        ]:
+            self.assertIn(text, fighter_script)
+        self.assertIn("player.request_attack_turn(direction)", main_script)
+
     def test_stickman_player_attacks_can_hit_multiple_targets(self) -> None:
         script = read("games/stickman_brawler/scripts/fighter.gd")
 
@@ -890,21 +906,28 @@ class StaticProjectTests(unittest.TestCase):
         ]:
             self.assertIn(text, script)
 
-    def test_stickman_brawler_keeps_background_music_disabled(self) -> None:
+    def test_stickman_brawler_plays_low_volume_bgm(self) -> None:
         scene = read("games/stickman_brawler/scenes/Main.tscn")
         script = read("games/stickman_brawler/scripts/main.gd")
 
-        self.assertNotIn('[node name="MusicPlayer" type="AudioStreamPlayer" parent="."]', scene)
+        self.assertIn('[node name="MusicPlayer" type="AudioStreamPlayer" parent="."]', scene)
         self.assertNotIn('bus = &"Music"', scene)
         for text in [
-            "const BATTLE_MUSIC_PATH",
-            "@onready var music_player",
-            "func setup_music() -> void",
+            "const BATTLE_MUSIC_PATH := \"res://games/stickman_brawler/assets/music/swinging_sweet.ogg\"",
+            "@onready var music_player: AudioStreamPlayer = %MusicPlayer",
+            "func setup_music() -> void:",
             "ResourceLoader.load(BATTLE_MUSIC_PATH)",
+            "if battle_music is AudioStreamOggVorbis:",
+            "battle_music.loop = true",
+            "music_player.stream = battle_music",
+            "music_player.volume_db = -16.0",
+            "func play_music_if_available() -> void:",
+            "if should_play_audio() and music_player.stream != null and not music_player.playing:",
             "music_player.play()",
             "setup_music()",
+            "play_music_if_available()",
         ]:
-            self.assertNotIn(text, script)
+            self.assertIn(text, script)
 
     def test_stickman_brawler_allows_larger_explore_space_during_waves(self) -> None:
         script = read("games/stickman_brawler/scripts/main.gd")
