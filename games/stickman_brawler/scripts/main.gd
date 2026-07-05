@@ -24,6 +24,8 @@ const COMBO_DAMAGE_STEP := 0.08
 const MAX_COMBO_DAMAGE_MULTIPLIER := 1.6
 const HIT_SPARK_LIFETIME := 0.18
 const DAMAGE_NUMBER_LIFETIME := 0.55
+const HEALTH_PICKUP_AMOUNT := 32
+const PICKUP_COLLECT_RADIUS := 52.0
 const PLAYABLE_GROUND_Y := 500.0
 const PLAYER_START := Vector2(150.0, 500.0)
 const CAMERA_MIN_X := 576.0
@@ -36,6 +38,7 @@ const WAVES := [
 		"explore_right": 980.0,
 		"progress_gate": 760.0,
 		"spawns": [Vector2(560.0, 500.0), Vector2(690.0, 500.0)],
+		"pickups": [Vector2(840.0, 486.0)],
 		"elite": false,
 		"stage_theme": "cartoon_city",
 	},
@@ -44,6 +47,7 @@ const WAVES := [
 		"explore_right": 1530.0,
 		"progress_gate": 1360.0,
 		"spawns": [Vector2(1030.0, 500.0), Vector2(1160.0, 500.0), Vector2(1280.0, 500.0)],
+		"pickups": [Vector2(1460.0, 486.0)],
 		"elite": false,
 		"stage_theme": "streets_day",
 	},
@@ -52,6 +56,7 @@ const WAVES := [
 		"explore_right": STAGE_RIGHT,
 		"progress_gate": 1930.0,
 		"spawns": [Vector2(1620.0, 500.0)],
+		"pickups": [Vector2(2100.0, 486.0)],
 		"elite": true,
 		"boss": true,
 		"stage_theme": "streets_night",
@@ -76,6 +81,7 @@ const WAVES := [
 var state: GameState = GameState.READY
 var current_wave_index := 0
 var active_enemies: Array[StickmanFighter] = []
+var active_pickups: Array[Node2D] = []
 var attack_slot_enemy: StickmanFighter
 var defeated_count := 0
 var combo_count := 0
@@ -128,6 +134,7 @@ func _process(delta: float) -> void:
 		update_enemy_attack_slot()
 		update_enemy_ai(delta)
 		resolve_attacks()
+		update_pickups()
 		update_zone_lock()
 		update_camera()
 		if combo_timer > 0.0:
@@ -150,6 +157,7 @@ func show_main_menu() -> void:
 	result_panel.visible = false
 	feedback_label.text = ""
 	clear_enemies()
+	clear_pickups()
 	update_hud()
 
 func start_game() -> void:
@@ -172,6 +180,7 @@ func start_game() -> void:
 	reset_combo()
 	result_panel.visible = false
 	clear_enemies()
+	clear_pickups()
 	spawn_wave()
 	play_music_if_available()
 	update_hud()
@@ -312,8 +321,47 @@ func spawn_wave() -> void:
 	active_enemies.clear()
 	for spawn_position in wave["spawns"]:
 		active_enemies.append(spawn_enemy(spawn_position, bool(wave["elite"]), bool(wave.get("boss", false))))
+	spawn_wave_pickups(wave)
 	feedback_label.text = "Boss incoming" if bool(wave.get("boss", false)) else "Wave %d" % (current_wave_index + 1)
 	feedback_timer = 1.0
+
+func spawn_wave_pickups(wave: Dictionary) -> void:
+	for pickup_position in wave.get("pickups", []):
+		active_pickups.append(spawn_health_pickup(pickup_position))
+
+func spawn_health_pickup(world_position: Vector2) -> Node2D:
+	var pickup := Node2D.new()
+	pickup.name = "HealthBottle"
+	pickup.global_position = world_position
+	pickup.z_index = 18
+	add_child(pickup)
+
+	var body := Polygon2D.new()
+	body.name = "BottleBody"
+	body.polygon = PackedVector2Array([Vector2(-11.0, -28.0), Vector2(11.0, -28.0), Vector2(15.0, 6.0), Vector2(8.0, 22.0), Vector2(-8.0, 22.0), Vector2(-15.0, 6.0)])
+	body.color = Color(0.92, 0.16, 0.18, 1.0)
+	pickup.add_child(body)
+
+	var cap := Polygon2D.new()
+	cap.name = "BottleCap"
+	cap.polygon = PackedVector2Array([Vector2(-7.0, -38.0), Vector2(7.0, -38.0), Vector2(7.0, -28.0), Vector2(-7.0, -28.0)])
+	cap.color = Color(0.95, 0.95, 0.88, 1.0)
+	pickup.add_child(cap)
+
+	var cross_horizontal := Line2D.new()
+	cross_horizontal.name = "HealthCrossH"
+	cross_horizontal.points = PackedVector2Array([Vector2(-7.0, -5.0), Vector2(7.0, -5.0)])
+	cross_horizontal.width = 4.0
+	cross_horizontal.default_color = Color.WHITE
+	pickup.add_child(cross_horizontal)
+
+	var cross_vertical := Line2D.new()
+	cross_vertical.name = "HealthCrossV"
+	cross_vertical.points = PackedVector2Array([Vector2(0.0, -12.0), Vector2(0.0, 2.0)])
+	cross_vertical.width = 4.0
+	cross_vertical.default_color = Color.WHITE
+	pickup.add_child(cross_vertical)
+	return pickup
 
 func apply_wave_stage_theme(wave: Dictionary) -> void:
 	setup_stage_art(str(wave.get("stage_theme", "cartoon_city")))
@@ -435,6 +483,27 @@ func _on_enemy_knocked_down(fighter: StickmanFighter) -> void:
 
 func _on_player_attack_started(attack_name: String) -> void:
 	play_attack_sfx(attack_name)
+
+func update_pickups() -> void:
+	for pickup in active_pickups.duplicate():
+		if pickup == null:
+			active_pickups.erase(pickup)
+			continue
+		if player.global_position.distance_to(pickup.global_position) <= PICKUP_COLLECT_RADIUS:
+			collect_health_pickup(pickup)
+
+func collect_health_pickup(pickup: Node2D) -> void:
+	player.health = mini(player.max_health, player.health + HEALTH_PICKUP_AMOUNT)
+	active_pickups.erase(pickup)
+	pickup.queue_free()
+	feedback_label.text = "+HP"
+	feedback_timer = 0.8
+
+func clear_pickups() -> void:
+	for pickup in active_pickups:
+		if pickup != null:
+			pickup.queue_free()
+	active_pickups.clear()
 
 func clear_enemies() -> void:
 	for child in enemy_container.get_children():

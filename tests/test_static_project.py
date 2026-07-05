@@ -932,6 +932,30 @@ class StaticProjectTests(unittest.TestCase):
         ]:
             self.assertIn(text, script)
 
+    def test_stickman_brawler_has_health_bottle_pickups(self) -> None:
+        script = read("games/stickman_brawler/scripts/main.gd")
+
+        for text in [
+            "const HEALTH_PICKUP_AMOUNT := 32",
+            "const PICKUP_COLLECT_RADIUS := 52.0",
+            "var active_pickups: Array[Node2D] = []",
+            "\"pickups\": [Vector2(",
+            "spawn_wave_pickups(wave)",
+            "func spawn_wave_pickups(wave: Dictionary) -> void:",
+            "for pickup_position in wave.get(\"pickups\", []):",
+            "active_pickups.append(spawn_health_pickup(pickup_position))",
+            "func spawn_health_pickup(world_position: Vector2) -> Node2D:",
+            "pickup.name = \"HealthBottle\"",
+            "func update_pickups() -> void:",
+            "if player.global_position.distance_to(pickup.global_position) <= PICKUP_COLLECT_RADIUS:",
+            "collect_health_pickup(pickup)",
+            "func collect_health_pickup(pickup: Node2D) -> void:",
+            "player.health = mini(player.max_health, player.health + HEALTH_PICKUP_AMOUNT)",
+            "active_pickups.erase(pickup)",
+            "pickup.queue_free()",
+        ]:
+            self.assertIn(text, script)
+
     def test_stickman_brawler_has_hit_feedback_hooks(self) -> None:
         script = read("games/stickman_brawler/scripts/main.gd")
 
