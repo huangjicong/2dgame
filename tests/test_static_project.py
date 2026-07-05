@@ -1680,6 +1680,37 @@ class StaticProjectTests(unittest.TestCase):
         self.assertIn('"hadouken"', script)
         self.assertIn('"shoryuken"', script)
 
+    # --- Stage E: power gauge + super + MAX mode ---
+
+    def test_kof_fighter_power_gauge_resource_exists(self) -> None:
+        self.assertTrue((ROOT / "games/kof_fighter/scripts/power_gauge.gd").exists())
+
+    def test_kof_fighter_power_gauge_tracks_stocks_and_max(self) -> None:
+        script = read("games/kof_fighter/scripts/power_gauge.gd")
+
+        self.assertIn("class_name PowerGauge", script)
+        self.assertIn("extends Resource", script)
+        # 0..MAX_POWER bar plus a 0..3 stock counter
+        self.assertIn("const MAX_POWER", script)
+        self.assertIn("const MAX_STOCK", script)
+        self.assertIn("var gauge: int", script)
+        self.assertIn("var stock: int", script)
+        # Gain converts gauge into stock; spend consumes stock for supers
+        self.assertIn("func gain(amount: int) -> void:", script)
+        self.assertIn("func spend(count: int) -> bool:", script)
+        self.assertIn("func is_max() -> bool:", script)
+
+    def test_kof_fighter_fighter_uses_power_gauge_for_supers(self) -> None:
+        script = read("games/kof_fighter/scripts/fighter.gd")
+        # Fighter exposes the gauge to controllers/HUD
+        self.assertIn("var power: PowerGauge", script)
+        # Supers cost stock; the fighter checks before allowing them
+        self.assertIn("power.spend", script)
+
+    def test_kof_fighter_main_scene_shows_power_gauge(self) -> None:
+        scene = read("games/kof_fighter/scenes/Main.tscn")
+        self.assertIn("PowerGauge", scene)
+
 
 if __name__ == "__main__":
     unittest.main()

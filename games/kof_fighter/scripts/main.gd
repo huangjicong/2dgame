@@ -16,6 +16,9 @@ extends Node2D
 @onready var player_controller: PlayerController = $PlayerController
 @onready var player_health: ProgressBar = %PlayerHealth
 @onready var enemy_health: ProgressBar = %EnemyHealth
+@onready var player_power: ProgressBar = get_node_or_null("UI/HealthBar/PlayerSide/PlayerPowerGauge")
+@onready var enemy_power: ProgressBar = get_node_or_null("UI/HealthBar/EnemySide/EnemyPowerGauge")
+@onready var player_stock: Label = get_node_or_null("UI/HealthBar/PlayerSide/PlayerStock")
 @onready var combo_label: Label = get_node_or_null("UI/ComboLabel")
 
 
@@ -61,6 +64,13 @@ func _sync_hud() -> void:
 		player_health.value = float(player.health) / float(KofFighter.MAX_HEALTH) * 100.0
 	if enemy_health != null:
 		enemy_health.value = float(enemy.health) / float(KofFighter.MAX_HEALTH) * 100.0
+	# Power gauge bars reflect the gauge fill; stock label shows MAX or count.
+	if player_power != null and player.power != null:
+		player_power.value = player.power.gauge_ratio() * 100.0
+	if enemy_power != null and enemy.power != null:
+		enemy_power.value = enemy.power.gauge_ratio() * 100.0
+	if player_stock != null and player.power != null:
+		player_stock.text = "MAX" if player.power.is_max() else ("Stock x%d" % player.power_stock)
 	if combo_label != null:
 		if hit_system.combo_count >= 2:
 			combo_label.text = "%d Hits!" % hit_system.combo_count

@@ -31,16 +31,28 @@ var animator: KofPoseAnimator
 var current_move_id: String = "idle"
 var health: int = MAX_HEALTH
 var facing: int = 1
-var power_gauge: int = 0  # 0..MAX_POWER; once full it converts to 1 stock
-var power_stock: int = 0  # consumable super stocks (0..3)
+var power: PowerGauge
 var combo_count: int = 0
 var attack_progress: float = 0.0
 var dead := false
 var input_move_request := ""  # written by controllers, consumed each tick
 
 
+# Backwards-compatible accessors so existing controllers can keep using
+# fighter.power_gauge / fighter.power_stock while the real state lives in the
+# PowerGauge resource.
+var power_gauge: int:
+	get:
+		return power.gauge if power != null else 0
+
+var power_stock: int:
+	get:
+		return power.stock if power != null else 0
+
+
 func _ready() -> void:
 	interpreter = MoveInterpreter.new()
+	power = PowerGauge.new()
 	if character == null:
 		character = CharacterData.build_hero()
 	play_move("idle")
@@ -99,17 +111,22 @@ func receive_hit(damage: int, knockback: Vector2, from_fighter: KofFighter) -> v
 
 
 func gain_power(amount: int) -> void:
-	power_gauge = mini(MAX_POWER, power_gauge + amount)
-	while power_gauge >= MAX_POWER and power_stock < 3:
-		power_gauge -= MAX_POWER
-		power_stock += 1
+	if power == null:
+		power = PowerGauge.new()
+	var was_max := power.is_max()
+	power.gain(amount)
+	# Aura burst the first time we enter MAX mode.
+	if not was_max and power.is_max() and animator != null:
+		animator.set_aura_visible(true)
 
 
 func spend_stock(count: int) -> bool:
-	if power_stock < count:
+	if power == null:
 		return false
-	power_stock -= count
-	return true
+	var ok := power.spend(count)
+	if ok and not power.is_max() and animator != null:
+		animator.set_aura_visible(false)
+	return ok
 
 
 func can_act() -> bool:

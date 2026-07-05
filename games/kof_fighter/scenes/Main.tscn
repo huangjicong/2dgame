@@ -17,6 +17,12 @@ bg_color = Color(0.18, 0.78, 0.34, 1)
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_enemy_health"]
 bg_color = Color(0.9, 0.18, 0.16, 1)
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_player_power"]
+bg_color = Color(0.95, 0.74, 0.18, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_enemy_power"]
+bg_color = Color(0.95, 0.74, 0.18, 1)
+
 [node name="Main" type="Node2D"]
 script = ExtResource("1_main")
 
@@ -95,6 +101,19 @@ max_value = 100.0
 value = 100.0
 fill_style = SubResource("StyleBoxFlat_player_health")
 
+[node name="PlayerPowerGauge" type="ProgressBar" parent="UI/HealthBar/PlayerSide"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(440, 12)
+layout_mode = 2
+max_value = 100.0
+value = 0.0
+fill_style = SubResource("StyleBoxFlat_player_power")
+
+[node name="PlayerStock" type="Label" parent="UI/HealthBar/PlayerSide"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Stock x0"
+
 [node name="Spacer" type="Control" parent="UI/HealthBar"]
 layout_mode = 2
 size_flags_horizontal = 3
@@ -116,6 +135,14 @@ layout_mode = 2
 max_value = 100.0
 value = 100.0
 fill_style = SubResource("StyleBoxFlat_enemy_health")
+
+[node name="EnemyPowerGauge" type="ProgressBar" parent="UI/HealthBar/EnemySide"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(440, 12)
+layout_mode = 2
+max_value = 100.0
+value = 0.0
+fill_style = SubResource("StyleBoxFlat_enemy_power")
 
 [node name="ComboLabel" type="Label" parent="UI"]
 unique_name_in_owner = true
