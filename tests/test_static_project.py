@@ -666,8 +666,9 @@ class StaticProjectTests(unittest.TestCase):
             "start_attack(\"attack_air\", 18, 72.0, 0.34, 0.18, Vector2(440.0 * facing, 130.0), 0.34, 2)",
             "func receive_hit(amount: int, knockback: Vector2, knockdown_probability: float = 0.0) -> void",
             "if health > 0 and randf() < knockdown_probability:",
-            "enter_knockdown(knockback)",
+            "enter_launch(knockback)",
             "func enter_knockdown(knockback: Vector2) -> void",
+            "func enter_launch(knockback: Vector2) -> void:",
             "func recover_from_knockdown() -> void",
             "func is_knocked_down() -> bool",
             "func face_attack_direction() -> void",
@@ -681,6 +682,35 @@ class StaticProjectTests(unittest.TestCase):
             "state = AIState.KNOCKED_DOWN",
         ]:
             self.assertIn(text, ai_script)
+
+    def test_stickman_knockdown_launches_and_wall_bounces(self) -> None:
+        script = read("games/stickman_brawler/scripts/fighter.gd")
+
+        for text in [
+            "const LAUNCH_GRAVITY_SCALE := 0.86",
+            "const WALL_BOUNCE_DAMPING := 0.58",
+            "const WALL_BOUNCE_MIN_SPEED := 160.0",
+            "var launched := false",
+            "var launch_velocity := Vector2.ZERO",
+            "func enter_launch(knockback: Vector2) -> void:",
+            "launched = true",
+            "launch_velocity = Vector2(knockback.x, minf(knockback.y, -420.0))",
+            "hit_stun_timer = KNOCKDOWN_RECOVERY_DURATION",
+            "func update_launch(delta: float) -> void:",
+            "launch_velocity.y += GRAVITY * LAUNCH_GRAVITY_SCALE * delta",
+            "velocity = launch_velocity",
+            "apply_wall_bounce()",
+            "if is_on_floorish() and launch_velocity.y >= 0.0:",
+            "enter_knockdown(Vector2(launch_velocity.x, 0.0))",
+            "func apply_wall_bounce() -> void:",
+            "if global_position.x <= FLOOR_STAGE_LEFT or global_position.x >= FLOOR_STAGE_RIGHT:",
+            "launch_velocity.x = -launch_velocity.x * WALL_BOUNCE_DAMPING",
+            "if absf(launch_velocity.x) < WALL_BOUNCE_MIN_SPEED:",
+            "launch_velocity.x = 0.0",
+            "elif health > 0 and randf() < knockdown_probability:",
+            "enter_launch(knockback)",
+        ]:
+            self.assertIn(text, script)
 
     def test_stickman_player_has_double_jump_and_no_hit_stun_on_damage(self) -> None:
         script = read("games/stickman_brawler/scripts/fighter.gd")

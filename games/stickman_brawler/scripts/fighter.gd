@@ -12,10 +12,15 @@ signal attack_finished(attack_name: String)
 const GRAVITY := 1650.0
 const JUMP_SPEED := -620.0
 const FLOOR_Y := 500.0
+const FLOOR_STAGE_LEFT := 64.0
+const FLOOR_STAGE_RIGHT := 2300.0
 const FRICTION := 0.82
 const HIT_STUN_DURATION := 0.28
 const INVULNERABLE_DURATION := 0.65
 const KNOCKDOWN_RECOVERY_DURATION := 1.15
+const LAUNCH_GRAVITY_SCALE := 0.86
+const WALL_BOUNCE_DAMPING := 0.58
+const WALL_BOUNCE_MIN_SPEED := 160.0
 const PLAYER_MAX_JUMPS := 2
 const ENEMY_MAX_JUMPS := 1
 const PLAYER_MAX_STAMINA := 100.0
@@ -72,6 +77,8 @@ var attack_knockback := Vector2.ZERO
 var knockdown_chance := 0.0
 var knockdown_timer := 0.0
 var knockdown_recovery_velocity := Vector2.ZERO
+var launched := false
+var launch_velocity := Vector2.ZERO
 var current_attack_name := ""
 var current_pose_key := "idle"
 var last_input_direction := 1.0
@@ -92,6 +99,12 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		return
 	update_timers(delta)
+	if launched:
+		update_launch(delta)
+		move_and_slide()
+		global_position.y = minf(global_position.y, FLOOR_Y)
+		update_landing_state()
+		return
 	if is_knocked_down():
 		velocity = velocity.lerp(knockdown_recovery_velocity, 0.08)
 		move_and_slide()
@@ -122,6 +135,8 @@ func setup_fighter(is_player_controlled: bool, max_health_value: int, move_speed
 	knockdown_chance = 0.0
 	knockdown_timer = 0.0
 	knockdown_recovery_velocity = Vector2.ZERO
+	launched = false
+	launch_velocity = Vector2.ZERO
 	current_attack_name = ""
 	current_pose_key = "idle"
 	last_input_direction = 1.0
@@ -207,7 +222,7 @@ func receive_hit(amount: int, knockback: Vector2, knockdown_probability: float =
 		play_animation("death")
 		died.emit(self)
 	elif health > 0 and randf() < knockdown_probability:
-		enter_knockdown(knockback)
+		enter_launch(knockback)
 	else:
 		play_animation("hurt")
 
@@ -341,6 +356,8 @@ func update_visible_pose() -> void:
 		pose_animator.set_pose(current_pose_key, facing, velocity, attack_timer)
 
 func enter_knockdown(knockback: Vector2) -> void:
+	launched = false
+	launch_velocity = Vector2.ZERO
 	knockdown_timer = KNOCKDOWN_RECOVERY_DURATION
 	knockdown_recovery_velocity = Vector2(knockback.x * 0.25, 0.0)
 	velocity = Vector2(knockback.x, 0.0)
@@ -350,6 +367,30 @@ func enter_knockdown(knockback: Vector2) -> void:
 	current_attack_name = ""
 	play_animation("death")
 	knocked_down.emit(self)
+
+func enter_launch(knockback: Vector2) -> void:
+	launched = true
+	launch_velocity = Vector2(knockback.x, minf(knockback.y, -420.0))
+	velocity = launch_velocity
+	hit_stun_timer = KNOCKDOWN_RECOVERY_DURATION
+	attack_timer = 0.0
+	attack_active_timer = 0.0
+	current_attack_name = ""
+	play_animation("death")
+
+func update_launch(delta: float) -> void:
+	launch_velocity.y += GRAVITY * LAUNCH_GRAVITY_SCALE * delta
+	velocity = launch_velocity
+	apply_wall_bounce()
+	if is_on_floorish() and launch_velocity.y >= 0.0:
+		enter_knockdown(Vector2(launch_velocity.x, 0.0))
+
+func apply_wall_bounce() -> void:
+	if global_position.x <= FLOOR_STAGE_LEFT or global_position.x >= FLOOR_STAGE_RIGHT:
+		global_position.x = clampf(global_position.x, FLOOR_STAGE_LEFT, FLOOR_STAGE_RIGHT)
+		launch_velocity.x = -launch_velocity.x * WALL_BOUNCE_DAMPING
+		if absf(launch_velocity.x) < WALL_BOUNCE_MIN_SPEED:
+			launch_velocity.x = 0.0
 
 func recover_from_knockdown() -> void:
 	knockdown_timer = 0.0
