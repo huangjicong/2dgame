@@ -22,7 +22,7 @@ func get_move_ids() -> Array:
 	return moves.keys()
 
 
-# Build the hero character: idle / walk / jump / crouch / light punch / hit stun.
+# Build the hero character: locomotion + normals + specials + super + reactions.
 # Frame counts and hitboxes are intentionally minimal -- they exist so the
 # interpreter and hit system have real data to chew on; tuning happens later.
 static func build_hero() -> CharacterData:
@@ -31,10 +31,15 @@ static func build_hero() -> CharacterData:
 	data.moves = {
 		"idle": _make_idle(),
 		"walk_forward": _make_walk_forward(),
+		"walk_backward": _make_walk_backward(),
 		"jump": _make_jump(),
 		"crouch": _make_crouch(),
 		"stand_lp": _make_stand_lp(),
+		"hadouken": _make_hadouken(),
+		"shoryuken": _make_shoryuken(),
+		"hadouken_super": _make_hadouken_super(),
 		"hit_stun": _make_hit_stun(),
+		"knockdown": _make_knockdown(),
 	}
 	return data
 
@@ -110,4 +115,92 @@ static func _make_hit_stun() -> MoveData:
 	move.kind = MoveData.MoveKind.NORMAL
 	move.loop = false
 	move.frames = [FrameData.make(18)]
+	return move
+
+
+static func _make_walk_backward() -> MoveData:
+	var move := MoveData.new()
+	move.display_name = "Walk Backward"
+	move.kind = MoveData.MoveKind.NORMAL
+	move.loop = true
+	var frames: Array[FrameData] = []
+	for i in 6:
+		# Negative-x delta walks against facing (i.e. backward).
+		frames.append(FrameData.make(3, [], Vector2(-2.5, 0.0)))
+	move.frames = frames
+	return move
+
+
+static func _make_hadouken() -> MoveData:
+	# Quarter-circle forward + P. A projectile-style burst punch.
+	var move := MoveData.new()
+	move.display_name = "Hadouken"
+	move.kind = MoveData.MoveKind.SPECIAL
+	move.motion = [2, 3, 6]
+	move.button = "P"
+	move.damage = 12
+	move.knockback = Vector2(360.0, -80.0)
+	var attack_box := HitBox.make(
+		HitBox.BoxType.ATTACK,
+		Rect2(24.0, -60.0, 60.0, 26.0),
+	)
+	# Specials are cancellable from normals, and can themselves cancel into super.
+	move.frames = [
+		FrameData.make(4, [], Vector2.ZERO, -1, -1, FrameData.CANCEL_SPECIAL),
+		FrameData.make(6, [attack_box], Vector2.ZERO, -1, EffectSpawner.EffectId.HIT_SPARK, FrameData.CANCEL_SUPER),
+		FrameData.make(8, [], Vector2.ZERO, -1, -1, FrameData.CANCEL_NORMAL),
+	]
+	return move
+
+
+static func _make_shoryuken() -> MoveData:
+	# Dragon punch: forward, down, down-forward + P. Invincible-ish rising upper.
+	var move := MoveData.new()
+	move.display_name = "Shoryuken"
+	move.kind = MoveData.MoveKind.SPECIAL
+	move.motion = [6, 2, 3]
+	move.button = "P"
+	move.damage = 16
+	move.knockback = Vector2(280.0, -360.0)
+	var attack_box := HitBox.make(
+		HitBox.BoxType.ATTACK,
+		Rect2(18.0, -90.0, 40.0, 40.0),
+	)
+	move.frames = [
+		FrameData.make(3, [], Vector2(0.0, -10.0)),
+		FrameData.make(5, [attack_box], Vector2(0.0, -8.0), -1, EffectSpawner.EffectId.HIT_SPARK, FrameData.CANCEL_SUPER),
+		FrameData.make(10, [], Vector2(0.0, 4.0), -1, -1, FrameData.CANCEL_SPECIAL),
+	]
+	return move
+
+
+static func _make_hadouken_super() -> MoveData:
+	# Half-circle back -> forward + P. Costs 1 power stock, big damage.
+	var move := MoveData.new()
+	move.display_name = "Hadouken Super"
+	move.kind = MoveData.MoveKind.SUPER
+	move.motion = [4, 1, 2, 3, 6]
+	move.button = "P"
+	move.damage = 38
+	move.knockback = Vector2(720.0, -200.0)
+	move.power_cost = 1
+	var big_attack := HitBox.make(
+		HitBox.BoxType.ATTACK,
+		Rect2(20.0, -70.0, 96.0, 50.0),
+	)
+	move.frames = [
+		FrameData.make(6, [], Vector2.ZERO, -1, EffectSpawner.EffectId.POWER_MAX),
+		FrameData.make(4, [], Vector2.ZERO, -1, EffectSpawner.EffectId.SCREEN_SHAKE),
+		FrameData.make(10, [big_attack], Vector2.ZERO, -1, EffectSpawner.EffectId.HIT_SPARK, FrameData.CANCEL_SUPER),
+		FrameData.make(14, [], Vector2.ZERO, -1, -1, FrameData.CANCEL_SUPER),
+	]
+	return move
+
+
+static func _make_knockdown() -> MoveData:
+	var move := MoveData.new()
+	move.display_name = "Knockdown"
+	move.kind = MoveData.MoveKind.NORMAL
+	move.loop = false
+	move.frames = [FrameData.make(60)]
 	return move

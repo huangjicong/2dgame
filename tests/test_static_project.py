@@ -1639,6 +1639,47 @@ class StaticProjectTests(unittest.TestCase):
         for member in ["HIT_SPARK", "BLOCK_SPARK", "SCREEN_SHAKE", "POWER_MAX"]:
             self.assertIn(member, script)
 
+    # --- Stage D: command input parsing (motion + charge) ---
+
+    def test_kof_fighter_stage_d_files_exist(self) -> None:
+        for path in [
+            "games/kof_fighter/scripts/input_parser.gd",
+            "games/kof_fighter/scripts/player_controller.gd",
+        ]:
+            self.assertTrue((ROOT / path).exists(), f"missing {path}")
+
+    def test_kof_fighter_input_parser_matches_motion_subsequence(self) -> None:
+        script = read("games/kof_fighter/scripts/input_parser.gd")
+
+        self.assertIn("class_name InputParser", script)
+        self.assertIn("extends RefCounted", script)
+        # Numpad notation constants for direction parsing
+        for const in ["DIR_DOWN", "DIR_DOWN_FORWARD", "DIR_FORWARD", "DIR_UP_FORWARD", "DIR_UP"]:
+            self.assertIn(const, script)
+        # Rolling history buffer + subsequence matching against a motion
+        self.assertIn("var history", script)
+        self.assertIn("func feed(direction: int) -> void:", script)
+        self.assertIn("func matches_motion(motion: Array[int]) -> bool:", script)
+        # Charge moves: hold a direction for N ticks
+        self.assertIn("var charge_ticks", script)
+        self.assertIn("func update_charge(delta: float) -> void:", script)
+
+    def test_kof_fighter_player_controller_dispatches_to_fighter(self) -> None:
+        script = read("games/kof_fighter/scripts/player_controller.gd")
+
+        self.assertIn("class_name PlayerController", script)
+        self.assertIn("extends Node", script)
+        # Holds a fighter + input parser, polls Input each tick
+        self.assertIn("var fighter: KofFighter", script)
+        self.assertIn("var parser: InputParser", script)
+        self.assertIn("func setup(target: KofFighter) -> void:", script)
+        self.assertIn("func update_controller(delta: float) -> void:", script)
+        # Maps motion + button to a move id and calls fighter.request_move
+        self.assertIn("fighter.request_move", script)
+        # Maps special move motions (qcf = hadouken, dp = shoryuken)
+        self.assertIn('"hadouken"', script)
+        self.assertIn('"shoryuken"', script)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,10 +1,11 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://games/kof_fighter/scripts/main.gd" id="1_main"]
 [ext_resource type="Script" path="res://games/kof_fighter/scripts/fighter.gd" id="2_fighter"]
 [ext_resource type="Script" path="res://games/kof_fighter/scripts/pose_animator.gd" id="3_pose"]
 [ext_resource type="Script" path="res://games/kof_fighter/scripts/effect_spawner.gd" id="4_effect"]
 [ext_resource type="Script" path="res://games/kof_fighter/scripts/hit_system.gd" id="5_hit"]
+[ext_resource type="Script" path="res://games/kof_fighter/scripts/player_controller.gd" id="6_pc"]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_body"]
 radius = 18.0
@@ -41,6 +42,10 @@ script = ExtResource("4_effect")
 [node name="HitSystem" type="Node2D" parent="."]
 unique_name_in_owner = true
 script = ExtResource("5_hit")
+
+[node name="PlayerController" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("6_pc")
 
 [node name="Player" type="CharacterBody2D" parent="."]
 unique_name_in_owner = true

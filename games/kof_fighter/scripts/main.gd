@@ -13,6 +13,7 @@ extends Node2D
 @onready var enemy: KofFighter = $Enemy
 @onready var effect_spawner: EffectSpawner = $EffectSpawner
 @onready var hit_system: HitSystem = $HitSystem
+@onready var player_controller: PlayerController = $PlayerController
 @onready var player_health: ProgressBar = %PlayerHealth
 @onready var enemy_health: ProgressBar = %EnemyHealth
 @onready var combo_label: Label = get_node_or_null("UI/ComboLabel")
@@ -29,10 +30,12 @@ func _ready() -> void:
 	player.face_toward(enemy.global_position.x)
 	enemy.face_toward(player.global_position.x)
 	hit_system.setup(effect_spawner)
+	player_controller.setup(player)
 	_sync_hud()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	player_controller.update_controller(delta)
 	_resolve_combat()
 	_sync_hud()
 
