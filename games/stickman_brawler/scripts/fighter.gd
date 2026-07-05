@@ -18,6 +18,12 @@ const INVULNERABLE_DURATION := 0.65
 const KNOCKDOWN_RECOVERY_DURATION := 1.15
 const PLAYER_MAX_JUMPS := 2
 const ENEMY_MAX_JUMPS := 1
+const PLAYER_MAX_STAMINA := 100.0
+const DASH_STAMINA_COST := 34.0
+const STAMINA_REGEN_RATE := 42.0
+const DASH_SPEED := 760.0
+const DASH_DURATION := 0.18
+const DASH_INVULNERABLE_DURATION := 0.26
 const ANIMATIONS := {
 	"idle": "idle",
 	"run": "run",
@@ -71,6 +77,8 @@ var current_pose_key := "idle"
 var last_input_direction := 1.0
 var jumps_remaining := PLAYER_MAX_JUMPS
 var was_floorish := true
+var stamina := PLAYER_MAX_STAMINA
+var dash_timer := 0.0
 var dead := false
 
 func _ready() -> void:
@@ -105,6 +113,8 @@ func setup_fighter(is_player_controlled: bool, max_health_value: int, move_speed
 	dead = false
 	hit_stun_timer = 0.0
 	invulnerable_timer = 0.0
+	dash_timer = 0.0
+	stamina = PLAYER_MAX_STAMINA
 	attack_timer = 0.0
 	attack_active_timer = 0.0
 	attack_max_targets = 1
@@ -160,6 +170,22 @@ func request_attack_turn(direction: float) -> void:
 	attack_knockback.x = absf(attack_knockback.x) * facing
 	apply_facing()
 
+func request_dash(direction: float) -> void:
+	if not is_player or not can_start_dash():
+		return
+	var dash_direction := direction
+	if absf(dash_direction) <= 0.01:
+		dash_direction = last_input_direction if absf(last_input_direction) > 0.01 else facing
+	dash_direction = signf(dash_direction)
+	facing = dash_direction
+	last_input_direction = facing
+	stamina -= DASH_STAMINA_COST
+	dash_timer = DASH_DURATION
+	invulnerable_timer = maxf(invulnerable_timer, DASH_INVULNERABLE_DURATION)
+	velocity.x = dash_direction * DASH_SPEED
+	apply_facing()
+	play_animation("run")
+
 func receive_hit(amount: int, knockback: Vector2, knockdown_probability: float = 0.0) -> void:
 	if dead or invulnerable_timer > 0.0:
 		return
@@ -190,6 +216,9 @@ func is_alive() -> bool:
 
 func can_accept_input() -> bool:
 	return is_alive() and not is_knocked_down() and hit_stun_timer <= 0.0 and attack_timer <= 0.0
+
+func can_start_dash() -> bool:
+	return is_alive() and not is_knocked_down() and attack_timer <= 0.0 and dash_timer <= 0.0 and stamina >= DASH_STAMINA_COST
 
 func set_facing_from_target(target_x: float) -> void:
 	if target_x < global_position.x:
@@ -234,6 +263,9 @@ func start_attack(attack_name: String, damage_value: int, range_value: float, du
 func update_timers(delta: float) -> void:
 	hit_stun_timer = maxf(0.0, hit_stun_timer - delta)
 	invulnerable_timer = maxf(0.0, invulnerable_timer - delta)
+	if dash_timer > 0.0:
+		dash_timer = maxf(0.0, dash_timer - delta)
+	update_stamina(delta)
 	if knockdown_timer > 0.0:
 		knockdown_timer = maxf(0.0, knockdown_timer - delta)
 		if knockdown_timer <= 0.0 and is_alive():
@@ -255,11 +287,18 @@ func update_motion(delta: float) -> void:
 		velocity.y += GRAVITY * delta
 	elif velocity.y > 0.0:
 		velocity.y = 0.0
-	if hit_stun_timer > 0.0 or attack_timer > 0.0:
+	if dash_timer > 0.0:
+		velocity.x = facing * DASH_SPEED
+	elif hit_stun_timer > 0.0 or attack_timer > 0.0:
 		velocity.x *= FRICTION
 	else:
 		velocity.x = move_direction * move_speed
 	move_direction = 0.0
+
+func update_stamina(delta: float) -> void:
+	if not is_player or dash_timer > 0.0:
+		return
+	stamina = minf(PLAYER_MAX_STAMINA, stamina + STAMINA_REGEN_RATE * delta)
 
 func update_animation() -> void:
 	if dead or is_knocked_down() or hit_stun_timer > 0.0 or attack_timer > 0.0:

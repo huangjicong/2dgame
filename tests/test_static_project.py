@@ -719,6 +719,40 @@ class StaticProjectTests(unittest.TestCase):
             self.assertIn(text, fighter_script)
         self.assertIn("player.request_attack_turn(direction)", main_script)
 
+    def test_stickman_player_has_dash_roll_stamina_and_iframes(self) -> None:
+        fighter_script = read("games/stickman_brawler/scripts/fighter.gd")
+        main_script = read("games/stickman_brawler/scripts/main.gd")
+
+        for text in [
+            "const PLAYER_MAX_STAMINA := 100.0",
+            "const DASH_STAMINA_COST := 34.0",
+            "const STAMINA_REGEN_RATE := 42.0",
+            "const DASH_SPEED := 760.0",
+            "const DASH_DURATION := 0.18",
+            "const DASH_INVULNERABLE_DURATION := 0.26",
+            "var stamina := PLAYER_MAX_STAMINA",
+            "var dash_timer := 0.0",
+            "func request_dash(direction: float) -> void:",
+            "if not is_player or not can_start_dash():",
+            "stamina -= DASH_STAMINA_COST",
+            "dash_timer = DASH_DURATION",
+            "invulnerable_timer = maxf(invulnerable_timer, DASH_INVULNERABLE_DURATION)",
+            "velocity.x = dash_direction * DASH_SPEED",
+            "func can_start_dash() -> bool:",
+            "return is_alive() and not is_knocked_down() and attack_timer <= 0.0 and dash_timer <= 0.0 and stamina >= DASH_STAMINA_COST",
+            "func update_stamina(delta: float) -> void:",
+            "stamina = minf(PLAYER_MAX_STAMINA, stamina + STAMINA_REGEN_RATE * delta)",
+            "if dash_timer > 0.0:",
+            "dash_timer = maxf(0.0, dash_timer - delta)",
+        ]:
+            self.assertIn(text, fighter_script)
+        for text in [
+            "var dash_pressed := Input.is_key_pressed(KEY_L) or Input.is_key_pressed(KEY_SHIFT)",
+            "if dash_pressed:",
+            "player.request_dash(direction)",
+        ]:
+            self.assertIn(text, main_script)
+
     def test_stickman_player_attacks_can_hit_multiple_targets(self) -> None:
         script = read("games/stickman_brawler/scripts/fighter.gd")
 

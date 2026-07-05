@@ -304,6 +304,9 @@ func handle_player_input() -> void:
 		direction += 1.0
 	player.request_move(direction)
 	player.request_attack_turn(direction)
+	var dash_pressed := Input.is_key_pressed(KEY_L) or Input.is_key_pressed(KEY_SHIFT)
+	if dash_pressed:
+		player.request_dash(direction)
 	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_SPACE):
 		player.request_jump()
 	if Input.is_key_pressed(KEY_J):
