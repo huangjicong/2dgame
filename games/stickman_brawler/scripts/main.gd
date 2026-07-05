@@ -26,6 +26,10 @@ const HIT_SPARK_LIFETIME := 0.18
 const DAMAGE_NUMBER_LIFETIME := 0.55
 const HEALTH_PICKUP_AMOUNT := 32
 const PICKUP_COLLECT_RADIUS := 52.0
+const PLAYER_MAX_RAGE := 100.0
+const RAGE_GAIN_PER_DAMAGE := 1.15
+const SPECIAL_ATTACK_RADIUS := 185.0
+const SPECIAL_ATTACK_DAMAGE := 38
 const PLAYABLE_GROUND_Y := 500.0
 const PLAYER_START := Vector2(150.0, 500.0)
 const CAMERA_MIN_X := 576.0
@@ -67,6 +71,8 @@ const WAVES := [
 @onready var enemy_container: Node2D = %EnemyContainer
 @onready var camera: Camera2D = %Camera2D
 @onready var health_bar: ProgressBar = %HealthBar
+@onready var stamina_bar: ProgressBar = %StaminaBar
+@onready var rage_bar: ProgressBar = %RageBar
 @onready var progress_label: Label = %ProgressLabel
 @onready var feedback_label: Label = %FeedbackLabel
 @onready var menu_panel: Control = %MenuPanel
@@ -86,6 +92,7 @@ var attack_slot_enemy: StickmanFighter
 var defeated_count := 0
 var combo_count := 0
 var player_lives := PLAYER_MAX_LIVES
+var player_rage := 0.0
 var combo_timer := 0.0
 var feedback_timer := 0.0
 var hit_stop_timer := 0.0
@@ -166,6 +173,7 @@ func start_game() -> void:
 	current_wave_index = 0
 	defeated_count = 0
 	player_lives = PLAYER_MAX_LIVES
+	player_rage = 0.0
 	feedback_timer = 0.0
 	hit_stop_timer = 0.0
 	shake_timer = 0.0
@@ -429,6 +437,8 @@ func handle_player_input() -> void:
 		player.request_light_attack()
 	if Input.is_key_pressed(KEY_K):
 		player.request_heavy_attack()
+	if Input.is_key_pressed(KEY_U):
+		try_special_attack()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
@@ -465,7 +475,38 @@ func register_player_hit(amount: int) -> void:
 	combo_count += 1
 	combo_timer = COMBO_WINDOW
 	player.damage_multiplier = get_combo_damage_multiplier()
+	gain_rage(amount)
 	feedback_label.text = "Combo x%d  -%d" % [combo_count, amount]
+
+func gain_rage(amount: int) -> void:
+	player_rage = minf(PLAYER_MAX_RAGE, player_rage + float(amount) * RAGE_GAIN_PER_DAMAGE)
+
+func can_use_special_attack() -> bool:
+	return state == GameState.PLAYING and player_rage >= PLAYER_MAX_RAGE and player.is_alive()
+
+func try_special_attack() -> void:
+	if not can_use_special_attack():
+		return
+	apply_special_attack()
+
+func apply_special_attack() -> void:
+	player_rage = 0.0
+	var hit_count := 0
+	for enemy in active_enemies:
+		if enemy == null or not enemy.is_alive():
+			continue
+		if enemy.global_position.distance_to(player.global_position) <= SPECIAL_ATTACK_RADIUS:
+			enemy.receive_hit(SPECIAL_ATTACK_DAMAGE, Vector2(760.0 * signf(enemy.global_position.x - player.global_position.x), -260.0), 0.85)
+			spawn_hit_spark(enemy.global_position + Vector2(0.0, -52.0))
+			spawn_damage_number(SPECIAL_ATTACK_DAMAGE, enemy.global_position)
+			hit_count += 1
+	player_rage = 0.0
+	if hit_count > 0:
+		feedback_label.text = "SPECIAL x%d" % hit_count
+		feedback_timer = 0.9
+		play_hit_sfx()
+	apply_screen_shake(14.0, 0.22)
+	apply_hit_stop(0.08)
 
 func get_combo_damage_multiplier() -> float:
 	return minf(MAX_COMBO_DAMAGE_MULTIPLIER, 1.0 + float(maxi(combo_count - 1, 0)) * COMBO_DAMAGE_STEP)
@@ -548,6 +589,10 @@ func update_camera() -> void:
 func update_hud() -> void:
 	health_bar.max_value = player.max_health
 	health_bar.value = player.health
+	stamina_bar.max_value = StickmanFighter.PLAYER_MAX_STAMINA
+	stamina_bar.value = player.stamina
+	rage_bar.max_value = PLAYER_MAX_RAGE
+	rage_bar.value = player_rage
 	if state == GameState.VICTORY:
 		progress_label.text = "Stage clear"
 	elif state == GameState.DEFEAT:

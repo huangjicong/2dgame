@@ -956,6 +956,44 @@ class StaticProjectTests(unittest.TestCase):
         ]:
             self.assertIn(text, script)
 
+    def test_stickman_brawler_has_rage_meter_and_special_attack(self) -> None:
+        scene = read("games/stickman_brawler/scenes/Main.tscn")
+        script = read("games/stickman_brawler/scripts/main.gd")
+
+        for text in [
+            '[node name="StaminaBar" type="ProgressBar" parent="UI/HUD"]',
+            '[node name="RageBar" type="ProgressBar" parent="UI/HUD"]',
+        ]:
+            self.assertIn(text, scene)
+        for text in [
+            "const PLAYER_MAX_RAGE := 100.0",
+            "const RAGE_GAIN_PER_DAMAGE := 1.15",
+            "const SPECIAL_ATTACK_RADIUS := 185.0",
+            "const SPECIAL_ATTACK_DAMAGE := 38",
+            "@onready var stamina_bar: ProgressBar = %StaminaBar",
+            "@onready var rage_bar: ProgressBar = %RageBar",
+            "var player_rage := 0.0",
+            "player_rage = 0.0",
+            "func gain_rage(amount: int) -> void:",
+            "player_rage = minf(PLAYER_MAX_RAGE, player_rage + float(amount) * RAGE_GAIN_PER_DAMAGE)",
+            "func can_use_special_attack() -> bool:",
+            "return state == GameState.PLAYING and player_rage >= PLAYER_MAX_RAGE and player.is_alive()",
+            "func try_special_attack() -> void:",
+            "if not can_use_special_attack():",
+            "apply_special_attack()",
+            "func apply_special_attack() -> void:",
+            "player_rage = 0.0",
+            "if enemy.global_position.distance_to(player.global_position) <= SPECIAL_ATTACK_RADIUS:",
+            "enemy.receive_hit(SPECIAL_ATTACK_DAMAGE, Vector2(760.0 * signf(enemy.global_position.x - player.global_position.x), -260.0), 0.85)",
+            "apply_screen_shake(14.0, 0.22)",
+            "if Input.is_key_pressed(KEY_U):",
+            "try_special_attack()",
+            "stamina_bar.value = player.stamina",
+            "rage_bar.value = player_rage",
+            "gain_rage(amount)",
+        ]:
+            self.assertIn(text, script)
+
     def test_stickman_brawler_has_hit_feedback_hooks(self) -> None:
         script = read("games/stickman_brawler/scripts/main.gd")
 
