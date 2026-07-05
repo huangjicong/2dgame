@@ -134,10 +134,18 @@ show_percentage = false
 
 [node name="ProgressLabel" type="Label" parent="UI/HUD"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(330, 36)
+custom_minimum_size = Vector2(280, 36)
 theme_override_colors/font_color = Color(0.921569, 0.956863, 1, 1)
 theme_override_font_sizes/font_size = 24
 text = "Wave 1 / 3"
+vertical_alignment = 1
+
+[node name="WeaponLabel" type="Label" parent="UI/HUD"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(210, 36)
+theme_override_colors/font_color = Color(1, 0.905882, 0.47451, 1)
+theme_override_font_sizes/font_size = 20
+text = "Weapon: Fists"
 vertical_alignment = 1
 
 [node name="FeedbackLabel" type="Label" parent="UI"]

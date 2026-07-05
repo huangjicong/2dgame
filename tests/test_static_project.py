@@ -1024,6 +1024,40 @@ class StaticProjectTests(unittest.TestCase):
         ]:
             self.assertIn(text, script)
 
+    def test_stickman_brawler_has_weapon_pickups_and_hud(self) -> None:
+        scene = read("games/stickman_brawler/scenes/Main.tscn")
+        script = read("games/stickman_brawler/scripts/main.gd")
+
+        self.assertIn('[node name="WeaponLabel" type="Label" parent="UI/HUD"]', scene)
+        for text in [
+            "const WEAPON_PICKUP_COLLECT_RADIUS := 56.0",
+            "var active_weapon_pickups: Array[Node2D] = []",
+            "\"weapon_pickups\": [{ \"type\": \"staff\", \"position\": Vector2(",
+            "\"weapon_pickups\": [{ \"type\": \"dagger\", \"position\": Vector2(",
+            "\"weapon_pickups\": [{ \"type\": \"hammer\", \"position\": Vector2(",
+            "@onready var weapon_label: Label = %WeaponLabel",
+            "spawn_wave_weapon_pickups(wave)",
+            "update_weapon_pickups()",
+            "clear_weapon_pickups()",
+            "func spawn_wave_weapon_pickups(wave: Dictionary) -> void:",
+            "for pickup_data in wave.get(\"weapon_pickups\", []):",
+            "active_weapon_pickups.append(spawn_weapon_pickup(str(pickup_data[\"type\"]), pickup_data[\"position\"]))",
+            "func spawn_weapon_pickup(weapon_type: String, world_position: Vector2) -> Node2D:",
+            "pickup.name = \"WeaponPickup\"",
+            "pickup.set_meta(\"weapon_type\", weapon_type)",
+            "func update_weapon_pickups() -> void:",
+            "if player.global_position.distance_to(pickup.global_position) <= WEAPON_PICKUP_COLLECT_RADIUS:",
+            "collect_weapon_pickup(pickup)",
+            "func collect_weapon_pickup(pickup: Node2D) -> void:",
+            "var weapon_type := str(pickup.get_meta(\"weapon_type\"))",
+            "player.equip_weapon(weapon_type)",
+            "active_weapon_pickups.erase(pickup)",
+            "pickup.queue_free()",
+            "func clear_weapon_pickups() -> void:",
+            "weapon_label.text = \"Weapon: Fists\" if player.equipped_weapon == \"\" else \"Weapon: %s %d\" % [String(StickmanFighter.WEAPON_STATS[player.equipped_weapon][\"display_name\"]), player.weapon_durability]",
+        ]:
+            self.assertIn(text, script)
+
     def test_stickman_brawler_has_hit_feedback_hooks(self) -> None:
         script = read("games/stickman_brawler/scripts/main.gd")
 

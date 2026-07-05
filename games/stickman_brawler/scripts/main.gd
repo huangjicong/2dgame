@@ -26,6 +26,7 @@ const HIT_SPARK_LIFETIME := 0.18
 const DAMAGE_NUMBER_LIFETIME := 0.55
 const HEALTH_PICKUP_AMOUNT := 32
 const PICKUP_COLLECT_RADIUS := 52.0
+const WEAPON_PICKUP_COLLECT_RADIUS := 56.0
 const PLAYER_MAX_RAGE := 100.0
 const RAGE_GAIN_PER_DAMAGE := 1.15
 const SPECIAL_ATTACK_RADIUS := 185.0
@@ -43,6 +44,7 @@ const WAVES := [
 		"progress_gate": 760.0,
 		"spawns": [Vector2(560.0, 500.0), Vector2(690.0, 500.0)],
 		"pickups": [Vector2(840.0, 486.0)],
+		"weapon_pickups": [{ "type": "staff", "position": Vector2(420.0, 486.0) }],
 		"elite": false,
 		"stage_theme": "cartoon_city",
 	},
@@ -52,6 +54,7 @@ const WAVES := [
 		"progress_gate": 1360.0,
 		"spawns": [Vector2(1030.0, 500.0), Vector2(1160.0, 500.0), Vector2(1280.0, 500.0)],
 		"pickups": [Vector2(1460.0, 486.0)],
+		"weapon_pickups": [{ "type": "dagger", "position": Vector2(940.0, 486.0) }],
 		"elite": false,
 		"stage_theme": "streets_day",
 	},
@@ -61,6 +64,7 @@ const WAVES := [
 		"progress_gate": 1930.0,
 		"spawns": [Vector2(1620.0, 500.0)],
 		"pickups": [Vector2(2100.0, 486.0)],
+		"weapon_pickups": [{ "type": "hammer", "position": Vector2(1500.0, 486.0) }],
 		"elite": true,
 		"boss": true,
 		"stage_theme": "streets_night",
@@ -74,6 +78,7 @@ const WAVES := [
 @onready var stamina_bar: ProgressBar = %StaminaBar
 @onready var rage_bar: ProgressBar = %RageBar
 @onready var progress_label: Label = %ProgressLabel
+@onready var weapon_label: Label = %WeaponLabel
 @onready var feedback_label: Label = %FeedbackLabel
 @onready var menu_panel: Control = %MenuPanel
 @onready var pause_panel: Control = %PausePanel
@@ -88,6 +93,7 @@ var state: GameState = GameState.READY
 var current_wave_index := 0
 var active_enemies: Array[StickmanFighter] = []
 var active_pickups: Array[Node2D] = []
+var active_weapon_pickups: Array[Node2D] = []
 var attack_slot_enemy: StickmanFighter
 var defeated_count := 0
 var combo_count := 0
@@ -142,6 +148,7 @@ func _process(delta: float) -> void:
 		update_enemy_ai(delta)
 		resolve_attacks()
 		update_pickups()
+		update_weapon_pickups()
 		update_zone_lock()
 		update_camera()
 		if combo_timer > 0.0:
@@ -165,6 +172,7 @@ func show_main_menu() -> void:
 	feedback_label.text = ""
 	clear_enemies()
 	clear_pickups()
+	clear_weapon_pickups()
 	update_hud()
 
 func start_game() -> void:
@@ -189,6 +197,7 @@ func start_game() -> void:
 	result_panel.visible = false
 	clear_enemies()
 	clear_pickups()
+	clear_weapon_pickups()
 	spawn_wave()
 	play_music_if_available()
 	update_hud()
@@ -330,12 +339,17 @@ func spawn_wave() -> void:
 	for spawn_position in wave["spawns"]:
 		active_enemies.append(spawn_enemy(spawn_position, bool(wave["elite"]), bool(wave.get("boss", false))))
 	spawn_wave_pickups(wave)
+	spawn_wave_weapon_pickups(wave)
 	feedback_label.text = "Boss incoming" if bool(wave.get("boss", false)) else "Wave %d" % (current_wave_index + 1)
 	feedback_timer = 1.0
 
 func spawn_wave_pickups(wave: Dictionary) -> void:
 	for pickup_position in wave.get("pickups", []):
 		active_pickups.append(spawn_health_pickup(pickup_position))
+
+func spawn_wave_weapon_pickups(wave: Dictionary) -> void:
+	for pickup_data in wave.get("weapon_pickups", []):
+		active_weapon_pickups.append(spawn_weapon_pickup(str(pickup_data["type"]), pickup_data["position"]))
 
 func spawn_health_pickup(world_position: Vector2) -> Node2D:
 	var pickup := Node2D.new()
@@ -369,6 +383,30 @@ func spawn_health_pickup(world_position: Vector2) -> Node2D:
 	cross_vertical.width = 4.0
 	cross_vertical.default_color = Color.WHITE
 	pickup.add_child(cross_vertical)
+	return pickup
+
+func spawn_weapon_pickup(weapon_type: String, world_position: Vector2) -> Node2D:
+	var pickup := Node2D.new()
+	pickup.name = "WeaponPickup"
+	pickup.global_position = world_position
+	pickup.z_index = 20
+	pickup.set_meta("weapon_type", weapon_type)
+	add_child(pickup)
+
+	var line := Line2D.new()
+	line.name = "WeaponShape"
+	line.width = 7.0
+	line.default_color = Color(0.94, 0.78, 0.3, 1.0)
+	match weapon_type:
+		"dagger":
+			line.points = PackedVector2Array([Vector2(-18.0, 12.0), Vector2(18.0, -24.0)])
+			line.default_color = Color(0.78, 0.88, 0.96, 1.0)
+		"hammer":
+			line.points = PackedVector2Array([Vector2(-20.0, 18.0), Vector2(14.0, -16.0), Vector2(30.0, -22.0), Vector2(18.0, -34.0)])
+			line.default_color = Color(0.64, 0.56, 0.48, 1.0)
+		_:
+			line.points = PackedVector2Array([Vector2(-30.0, 12.0), Vector2(30.0, -28.0)])
+	pickup.add_child(line)
 	return pickup
 
 func apply_wave_stage_theme(wave: Dictionary) -> void:
@@ -533,6 +571,14 @@ func update_pickups() -> void:
 		if player.global_position.distance_to(pickup.global_position) <= PICKUP_COLLECT_RADIUS:
 			collect_health_pickup(pickup)
 
+func update_weapon_pickups() -> void:
+	for pickup in active_weapon_pickups.duplicate():
+		if pickup == null:
+			active_weapon_pickups.erase(pickup)
+			continue
+		if player.global_position.distance_to(pickup.global_position) <= WEAPON_PICKUP_COLLECT_RADIUS:
+			collect_weapon_pickup(pickup)
+
 func collect_health_pickup(pickup: Node2D) -> void:
 	player.health = mini(player.max_health, player.health + HEALTH_PICKUP_AMOUNT)
 	active_pickups.erase(pickup)
@@ -540,11 +586,25 @@ func collect_health_pickup(pickup: Node2D) -> void:
 	feedback_label.text = "+HP"
 	feedback_timer = 0.8
 
+func collect_weapon_pickup(pickup: Node2D) -> void:
+	var weapon_type := str(pickup.get_meta("weapon_type"))
+	player.equip_weapon(weapon_type)
+	active_weapon_pickups.erase(pickup)
+	pickup.queue_free()
+	feedback_label.text = "Weapon: %s" % String(StickmanFighter.WEAPON_STATS[weapon_type]["display_name"])
+	feedback_timer = 0.9
+
 func clear_pickups() -> void:
 	for pickup in active_pickups:
 		if pickup != null:
 			pickup.queue_free()
 	active_pickups.clear()
+
+func clear_weapon_pickups() -> void:
+	for pickup in active_weapon_pickups:
+		if pickup != null:
+			pickup.queue_free()
+	active_weapon_pickups.clear()
 
 func clear_enemies() -> void:
 	for child in enemy_container.get_children():
@@ -593,6 +653,7 @@ func update_hud() -> void:
 	stamina_bar.value = player.stamina
 	rage_bar.max_value = PLAYER_MAX_RAGE
 	rage_bar.value = player_rage
+	weapon_label.text = "Weapon: Fists" if player.equipped_weapon == "" else "Weapon: %s %d" % [String(StickmanFighter.WEAPON_STATS[player.equipped_weapon]["display_name"]), player.weapon_durability]
 	if state == GameState.VICTORY:
 		progress_label.text = "Stage clear"
 	elif state == GameState.DEFEAT:
