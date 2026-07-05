@@ -1,4 +1,4 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://games/stickman_brawler/scripts/main.gd" id="1_main"]
 [ext_resource type="Script" path="res://games/stickman_brawler/scripts/fighter.gd" id="2_fighter"]
@@ -7,6 +7,15 @@
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_player"]
 radius = 18.0
 height = 74.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_player_health_fill"]
+bg_color = Color(0.22, 0.78, 0.32, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_rage_fill"]
+bg_color = Color(1, 0.74, 0.18, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_boss_health_fill"]
+bg_color = Color(0.9, 0.16, 0.12, 1)
 
 [node name="Main" type="Node2D"]
 script = ExtResource("1_main")
@@ -114,6 +123,7 @@ vertical_alignment = 1
 [node name="HealthBar" type="ProgressBar" parent="UI/HUD"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(150, 30)
+theme_override_styles/fill = SubResource("StyleBoxFlat_player_health_fill")
 max_value = 120.0
 value = 120.0
 show_percentage = false
@@ -128,6 +138,7 @@ show_percentage = false
 [node name="RageBar" type="ProgressBar" parent="UI/HUD"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(112, 30)
+theme_override_styles/fill = SubResource("StyleBoxFlat_rage_fill")
 max_value = 100.0
 value = 0.0
 show_percentage = false
@@ -161,6 +172,7 @@ vertical_alignment = 1
 unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(170, 30)
+theme_override_styles/fill = SubResource("StyleBoxFlat_boss_health_fill")
 max_value = 260.0
 value = 260.0
 show_percentage = false

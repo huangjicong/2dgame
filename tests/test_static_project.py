@@ -1004,6 +1004,22 @@ class StaticProjectTests(unittest.TestCase):
         ]:
             self.assertIn(text, script)
 
+    def test_stickman_brawler_uses_distinct_hud_bar_colors(self) -> None:
+        scene = read("games/stickman_brawler/scenes/Main.tscn")
+
+        for text in [
+            '[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_player_health_fill"]',
+            "bg_color = Color(0.22, 0.78, 0.32, 1)",
+            '[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_rage_fill"]',
+            "bg_color = Color(1, 0.74, 0.18, 1)",
+            '[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_boss_health_fill"]',
+            "bg_color = Color(0.9, 0.16, 0.12, 1)",
+            'theme_override_styles/fill = SubResource("StyleBoxFlat_player_health_fill")',
+            'theme_override_styles/fill = SubResource("StyleBoxFlat_rage_fill")',
+            'theme_override_styles/fill = SubResource("StyleBoxFlat_boss_health_fill")',
+        ]:
+            self.assertIn(text, scene)
+
     def test_stickman_brawler_scene_and_main_flow_exist(self) -> None:
         scene = read("games/stickman_brawler/scenes/Main.tscn")
         script = read("games/stickman_brawler/scripts/main.gd")
