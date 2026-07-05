@@ -165,6 +165,7 @@ var stamina := PLAYER_MAX_STAMINA
 var dash_timer := 0.0
 var equipped_weapon := ""
 var weapon_durability := 0
+var weapon_visual: Node2D
 var dead := false
 
 func _ready() -> void:
@@ -288,7 +289,7 @@ func request_dash(direction: float) -> void:
 	play_animation("run")
 
 func receive_hit(amount: int, knockback: Vector2, knockdown_probability: float = 0.0) -> void:
-	if dead or invulnerable_timer > 0.0:
+	if dead or invulnerable_timer > 0.0 or launched or is_knocked_down():
 		return
 	var final_amount := maxi(1, amount)
 	health = maxi(0, health - final_amount)
@@ -367,10 +368,12 @@ func equip_weapon(weapon_type: String) -> void:
 		return
 	equipped_weapon = weapon_type
 	weapon_durability = int(WEAPON_STATS[weapon_type]["durability"])
+	update_weapon_visual()
 
 func clear_weapon() -> void:
 	equipped_weapon = ""
 	weapon_durability = 0
+	update_weapon_visual()
 
 func get_weapon_attack_stat(stat_name: String, fallback: Variant) -> Variant:
 	if equipped_weapon == "" or not WEAPON_STATS.has(equipped_weapon):
@@ -383,6 +386,39 @@ func spend_weapon_durability() -> void:
 	weapon_durability -= 1
 	if weapon_durability <= 0:
 		clear_weapon()
+
+func update_weapon_visual() -> void:
+	if weapon_visual != null:
+		weapon_visual.queue_free()
+		weapon_visual = null
+	if equipped_weapon == "":
+		return
+	weapon_visual = Node2D.new()
+	weapon_visual.name = "HeldWeapon"
+	weapon_visual.position = Vector2(26.0, -42.0)
+	weapon_visual.z_index = 12
+	add_child(weapon_visual)
+	add_held_weapon_shape(equipped_weapon)
+
+func add_held_weapon_shape(weapon_type: String) -> void:
+	if weapon_visual == null:
+		return
+	var line := Line2D.new()
+	line.name = "HeldWeaponShape"
+	line.width = 7.0
+	line.default_color = Color(0.95, 0.78, 0.28, 1.0)
+	match weapon_type:
+		"dagger":
+			line.points = PackedVector2Array([Vector2(-10.0, 8.0), Vector2(22.0, -18.0)])
+			line.width = 5.0
+			line.default_color = Color(0.78, 0.9, 1.0, 1.0)
+		"hammer":
+			line.points = PackedVector2Array([Vector2(-14.0, 18.0), Vector2(18.0, -16.0), Vector2(34.0, -24.0), Vector2(22.0, -36.0)])
+			line.width = 9.0
+			line.default_color = Color(0.62, 0.52, 0.42, 1.0)
+		_:
+			line.points = PackedVector2Array([Vector2(-20.0, 16.0), Vector2(38.0, -24.0)])
+	weapon_visual.add_child(line)
 
 func update_timers(delta: float) -> void:
 	hit_stun_timer = maxf(0.0, hit_stun_timer - delta)
@@ -470,6 +506,7 @@ func enter_knockdown(knockback: Vector2) -> void:
 	knockdown_timer = KNOCKDOWN_RECOVERY_DURATION
 	knockdown_recovery_velocity = Vector2(knockback.x * 0.25, 0.0)
 	velocity = Vector2(knockback.x, 0.0)
+	invulnerable_timer = maxf(invulnerable_timer, KNOCKDOWN_RECOVERY_DURATION)
 	hit_stun_timer = KNOCKDOWN_RECOVERY_DURATION
 	attack_timer = 0.0
 	attack_active_timer = 0.0
@@ -481,6 +518,7 @@ func enter_launch(knockback: Vector2) -> void:
 	launched = true
 	launch_velocity = Vector2(knockback.x, minf(knockback.y, -420.0))
 	velocity = launch_velocity
+	invulnerable_timer = maxf(invulnerable_timer, KNOCKDOWN_RECOVERY_DURATION)
 	hit_stun_timer = KNOCKDOWN_RECOVERY_DURATION
 	attack_timer = 0.0
 	attack_active_timer = 0.0
@@ -504,7 +542,7 @@ func apply_wall_bounce() -> void:
 func recover_from_knockdown() -> void:
 	knockdown_timer = 0.0
 	hit_stun_timer = 0.0
-	invulnerable_timer = 0.25
+	invulnerable_timer = maxf(invulnerable_timer, 0.35)
 	velocity = Vector2.ZERO
 	play_animation("idle")
 

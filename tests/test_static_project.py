@@ -718,6 +718,16 @@ class StaticProjectTests(unittest.TestCase):
         ]:
             self.assertIn(text, script)
 
+    def test_stickman_knockdown_state_blocks_extra_damage(self) -> None:
+        script = read("games/stickman_brawler/scripts/fighter.gd")
+
+        for text in [
+            "if dead or invulnerable_timer > 0.0 or launched or is_knocked_down():",
+            "invulnerable_timer = maxf(invulnerable_timer, KNOCKDOWN_RECOVERY_DURATION)",
+            "invulnerable_timer = maxf(invulnerable_timer, 0.35)",
+        ]:
+            self.assertIn(text, script)
+
     def test_stickman_player_has_double_jump_and_no_hit_stun_on_damage(self) -> None:
         script = read("games/stickman_brawler/scripts/fighter.gd")
 
@@ -834,6 +844,29 @@ class StaticProjectTests(unittest.TestCase):
             "get_weapon_attack_stat(\"heavy_damage\", 24)",
             "get_weapon_attack_stat(\"air_damage\", 18)",
             "spend_weapon_durability()",
+        ]:
+            self.assertIn(text, script)
+
+    def test_stickman_equipped_weapon_has_held_visual(self) -> None:
+        script = read("games/stickman_brawler/scripts/fighter.gd")
+
+        for text in [
+            "var weapon_visual: Node2D",
+            "update_weapon_visual()",
+            "func update_weapon_visual() -> void:",
+            "if weapon_visual != null:",
+            "weapon_visual.queue_free()",
+            "weapon_visual = Node2D.new()",
+            "weapon_visual.name = \"HeldWeapon\"",
+            "weapon_visual.position = Vector2(26.0, -42.0)",
+            "add_child(weapon_visual)",
+            "func add_held_weapon_shape(weapon_type: String) -> void:",
+            "var line := Line2D.new()",
+            "line.name = \"HeldWeaponShape\"",
+            "match weapon_type:",
+            "\"dagger\":",
+            "\"hammer\":",
+            "weapon_visual.add_child(line)",
         ]:
             self.assertIn(text, script)
 
