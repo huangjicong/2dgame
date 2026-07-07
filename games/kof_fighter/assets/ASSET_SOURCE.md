@@ -1,37 +1,31 @@
 # kof_fighter asset sources
 
 This game is a KOF'97-style 1v1 fighter built with data-driven design patterns
-distilled from the reverse-engineered kof97react project. The MVP uses
-procedurally drawn stick-figure skeletons (see `scripts/pose_animator.gd`) so no
-external art is required to run; the `KofPoseAnimator.set_sprite_pack()` seam is
-reserved for a later task that swaps in OpenGameArt CC0 sprite sheets without
-touching the fighter code.
+distilled from the reverse-engineered kof97react project. The gameplay remains
+code/data driven; character presentation now uses OpenGameArt fighter sprites
+with the procedural skeleton kept as a fallback.
 
-## Planned CC0 sources (not yet wired in)
-
-The following OpenGameArt CC0 packs are candidate sprite sources for the
-post-MVP "vector -> sprites" swap task:
+## Character sprites
 
 - Name: Animated Stick Figure Character 2D Free CC0
 - URL: https://opengameart.org/content/animated-stick-figure-character-2d-free-cc0
-- Author/uploader: (see asset page)
+- Mirror: https://rgsdev.itch.io/animated-stick-figure-character-2d-free-cc0
 - License: CC0, as stated on the OpenGameArt asset page.
-- Usage: Base idle/walk/jump/attack frames for the hero skeleton replacement.
+- Usage: Shared fighter frame set for the player and enemy. The scene tints the
+  same stickman frames blue/red so both duelists stay readable.
+- Local frame directory: `assets/fighters/stickman/`
+- Key frames used by KOF move mappings:
+  - `fighter_Idle_0001.png` through `fighter_Idle_0008.png` for idle.
+  - `fighter_run_0017.png` through `fighter_run_0024.png` for movement.
+  - `fighter_jump_0043.png` through `fighter_jump_0047.png` for jumps.
+  - `fighter_hit_0048.png` through `fighter_hit_0051.png` for hit stun.
+  - `fighter_combo_0064.png` through `fighter_combo_0082.png` for punches,
+    specials, and super poses.
+  - `fighter_air_attack_0062.png` and `fighter_air_attack_0063.png` for kicks
+    and rising attacks.
 
-- Name: CC0 Resources (8-bit beat-em-up character sprite sheet)
-- URL: https://opengameart.org/content/cc0-resources
-- Author/uploader: (see asset page)
-- License: CC0, as stated on the OpenGameArt asset page.
-- Usage: Alternate pixel-art fighter sprites for a second character.
+## Rendering notes
 
-- Name: Fighting Game Pixel Art Sprite Pack with Sample Code (CC0)
-- URL: https://www.reddit.com/r/gameassets/comments/fhho9x/fighting_game_pixel_art_sprite_pack_with_sample/
-- Author/uploader: (see post)
-- License: CC0, as stated in the post.
-- Usage: 3-character pack with 8 animation sets each, candidate for full move
-  coverage (idle/walk/jump/crouch/punch/kick/hit/block).
-
-## MVP rendering
-
-All MVP visuals are drawn at runtime by `KofPoseAnimator` (a stick-figure
-skeleton of Line2D nodes). No image files are shipped with the MVP.
+`KofPoseAnimator` loads the PNG sequence at runtime with
+`Image.load_from_file()`, maps KOF move ids to small frame groups, and hides the
+fallback Line2D skeleton when the sprite frames are available.

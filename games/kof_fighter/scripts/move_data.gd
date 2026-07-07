@@ -9,6 +9,7 @@ class_name MoveData
 extends Resource
 
 enum MoveKind { NORMAL, SPECIAL, SUPER }
+enum AttackLevel { MID, HIGH, LOW, AIR }
 
 @export var display_name: String = ""
 @export var kind: int = MoveKind.NORMAL
@@ -20,6 +21,7 @@ enum MoveKind { NORMAL, SPECIAL, SUPER }
 @export var button: String = ""
 @export var damage: int = 0
 @export var knockback: Vector2 = Vector2.ZERO
+@export var attack_level: int = AttackLevel.MID
 # Power gauge cost in stock units (supers cost >= 1, everything else 0).
 @export var power_cost: int = 0
 

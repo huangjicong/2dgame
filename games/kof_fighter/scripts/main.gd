@@ -27,6 +27,8 @@ const ROUND_TIME := 60.0
 @onready var combo_label: Label = get_node_or_null("UI/ComboLabel")
 @onready var timer_label: Label = get_node_or_null("UI/TimerLabel")
 @onready var announce_label: Label = get_node_or_null("UI/AnnounceLabel")
+@onready var player_shadow: Line2D = get_node_or_null("PlayerShadow")
+@onready var enemy_shadow: Line2D = get_node_or_null("EnemyShadow")
 
 var state: int = RoundState.INTRO
 var state_timer: float = 1.6
@@ -49,10 +51,12 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_update_state(delta)
 	if state == RoundState.FIGHT:
+		_sync_fighter_facing()
 		player_controller.update_controller(delta)
 		ai.update_ai(delta)
 	_resolve_combat()
 	_check_ko()
+	_sync_stage_shadows()
 	_sync_hud()
 
 
@@ -133,6 +137,11 @@ func _end_round() -> void:
 
 # --- Combat & HUD ----------------------------------------------------------
 
+func _sync_fighter_facing() -> void:
+	player.face_toward(enemy.global_position.x)
+	enemy.face_toward(player.global_position.x)
+
+
 func _resolve_combat() -> void:
 	if player.interpreter.is_finished() or player.current_move_id in ["idle", "walk_forward", "walk_backward", "crouch", "jump"]:
 		hit_system.clear_landed(player)
@@ -165,6 +174,15 @@ func _sync_hud() -> void:
 			combo_label.visible = false
 	if timer_label != null:
 		timer_label.text = "%d" % int(ceil(time_left))
+
+
+func _sync_stage_shadows() -> void:
+	if player_shadow != null:
+		player_shadow.global_position = Vector2(player.global_position.x, KofFighter.FLOOR_Y + 2.0)
+		player_shadow.scale.x = clampf(1.0 - absf(player.global_position.y - KofFighter.FLOOR_Y) / 260.0, 0.45, 1.0)
+	if enemy_shadow != null:
+		enemy_shadow.global_position = Vector2(enemy.global_position.x, KofFighter.FLOOR_Y + 2.0)
+		enemy_shadow.scale.x = clampf(1.0 - absf(enemy.global_position.y - KofFighter.FLOOR_Y) / 260.0, 0.45, 1.0)
 
 
 func _announce(text: String) -> void:

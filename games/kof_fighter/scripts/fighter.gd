@@ -11,6 +11,8 @@ extends CharacterBody2D
 signal damaged(amount: int, from_fighter: KofFighter)
 signal KO(fighter: KofFighter)
 
+enum GuardState { NONE, STAND, CROUCH }
+
 const TICK_RATE := 60.0
 const GRAVITY := 1500.0
 const FLOOR_Y := 480.0
@@ -22,6 +24,8 @@ const MAX_HEALTH := 100
 const MAX_POWER := 100
 const HITSTOP_ON_HIT := 8     # ticks both attacker and defender freeze
 const HITSTOP_ON_BLOCK := 4
+const INPUT_BUFFER_TICKS := 8
+const BLOCKSTUN_TICKS := 12
 
 @export var character: CharacterData
 @export var is_player := false
@@ -36,6 +40,12 @@ var combo_count: int = 0
 var attack_progress: float = 0.0
 var dead := false
 var input_move_request := ""  # written by controllers, consumed each tick
+var buffered_move_id := ""
+var buffer_ticks := 0
+var attack_lock_ticks := 0
+var walk_intent := 0
+var guard_state: int = GuardState.NONE
+var blockstun_ticks := 0
 
 
 # Backwards-compatible accessors so existing controllers can keep using
@@ -63,8 +73,13 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	# Drive everything in tick units. One _physics_process tick == 1/TICK_RATE s.
+	_tick_timers()
 	_consume_input_request()
+	_consume_buffered_move()
 	interpreter.advance_tick()
+	_recover_from_finished_reaction()
+	_recover_from_finished_action()
+	_apply_walk_intent()
 	_apply_frame_velocity(delta)
 	_apply_gravity(delta)
 	move_and_slide()
@@ -81,6 +96,10 @@ func play_move(move_id: String) -> void:
 		return
 	current_move_id = move_id
 	attack_progress = 0.0
+	if is_attack_move(move_id):
+		attack_lock_ticks = maxi(attack_lock_ticks, move.total_ticks())
+	if move_id == "jump":
+		velocity.y = JUMP_VELOCITY
 	interpreter.play(move)
 
 
@@ -88,6 +107,19 @@ func request_move(move_id: String) -> void:
 	# Controllers (player/AI) write here; the fighter consumes it next tick so
 	# input is processed deterministically inside the simulation step.
 	input_move_request = move_id
+
+
+func buffer_move(move_id: String) -> void:
+	buffered_move_id = move_id
+	buffer_ticks = INPUT_BUFFER_TICKS
+
+
+func set_walk_intent(direction: int) -> void:
+	walk_intent = clampi(direction, -1, 1)
+
+
+func set_guard_state(state: int) -> void:
+	guard_state = state
 
 
 # --- Combat hooks (called by HitSystem) ------------------------------------
@@ -108,6 +140,33 @@ func receive_hit(damage: int, knockback: Vector2, from_fighter: KofFighter) -> v
 		KO.emit(self)
 	else:
 		play_move("hit_stun")
+
+
+func can_block(move: MoveData, attacker: KofFighter) -> bool:
+	if move == null or attacker == null or dead:
+		return false
+	if current_move_id in ["hit_stun", "knockdown"]:
+		return false
+	if guard_state == GuardState.NONE:
+		return false
+	match move.attack_level:
+		MoveData.AttackLevel.LOW:
+			return guard_state == GuardState.CROUCH
+		MoveData.AttackLevel.AIR:
+			return guard_state == GuardState.STAND
+		MoveData.AttackLevel.HIGH:
+			return guard_state == GuardState.STAND
+		MoveData.AttackLevel.MID:
+			return guard_state in [GuardState.STAND, GuardState.CROUCH]
+	return false
+
+
+func receive_block(move: MoveData, attacker: KofFighter) -> void:
+	blockstun_ticks = BLOCKSTUN_TICKS
+	interpreter.apply_hitstop(HITSTOP_ON_BLOCK)
+	var push_dir := -1.0 if attacker.global_position.x > global_position.x else 1.0
+	velocity = Vector2(push_dir * 180.0, 0.0)
+	gain_power(3)
 
 
 func gain_power(amount: int) -> void:
@@ -136,7 +195,26 @@ func can_act() -> bool:
 		return false
 	if current_move_id in ["hit_stun", "knockdown"]:
 		return false
-	return interpreter.hitstop_ticks <= 0
+	if blockstun_ticks > 0:
+		return false
+	if interpreter.hitstop_ticks > 0:
+		return false
+	if attack_lock_ticks > 0 and not interpreter.is_finished():
+		return false
+	return true
+
+
+func _recover_from_finished_reaction() -> void:
+	if current_move_id in ["hit_stun", "knockdown"] and interpreter.is_finished():
+		if current_move_id == "knockdown" and not dead:
+			global_position.y = FLOOR_Y
+		if not dead:
+			play_move("idle")
+
+
+func _recover_from_finished_action() -> void:
+	if is_attack_move(current_move_id) and interpreter.is_finished() and attack_lock_ticks <= 0:
+		play_move("idle")
 
 
 func is_alive() -> bool:
@@ -149,6 +227,14 @@ func is_on_floorish_ai() -> bool:
 	return global_position.y >= FLOOR_Y - 2.0
 
 
+func is_attack_move(move_id: String) -> bool:
+	return move_id in [
+		"stand_lp", "stand_hp", "stand_lk", "stand_hk", "crouch_lp", "crouch_hp",
+		"crouch_lk", "crouch_hk", "jump_lk", "jump_hp", "jump_hk",
+		"hadouken", "shoryuken", "hadouken_super",
+	]
+
+
 # --- Internals -------------------------------------------------------------
 
 func _consume_input_request() -> void:
@@ -156,6 +242,8 @@ func _consume_input_request() -> void:
 		return
 	var requested := input_move_request
 	input_move_request = ""
+	if is_attack_move(current_move_id) and attack_lock_ticks > 0 and requested in ["idle", "walk_forward", "walk_backward", "crouch"]:
+		return
 	# Only switch if the move exists; allow cancels when the current frame permits.
 	var candidate := character.get_move(requested)
 	if candidate == null:
@@ -167,7 +255,42 @@ func _consume_input_request() -> void:
 			pass
 		else:
 			return
+	if candidate.power_cost > 0 and not spend_stock(candidate.power_cost):
+		return
 	play_move(requested)
+
+
+func _consume_buffered_move() -> void:
+	if buffered_move_id == "" or buffer_ticks <= 0:
+		return
+	if not can_act():
+		return
+	var requested := buffered_move_id
+	buffered_move_id = ""
+	buffer_ticks = 0
+	request_move(requested)
+	_consume_input_request()
+
+
+func _tick_timers() -> void:
+	if buffer_ticks > 0:
+		buffer_ticks -= 1
+		if buffer_ticks <= 0:
+			buffered_move_id = ""
+	if attack_lock_ticks > 0 and interpreter.hitstop_ticks <= 0:
+		attack_lock_ticks -= 1
+	if blockstun_ticks > 0 and interpreter.hitstop_ticks <= 0:
+		blockstun_ticks -= 1
+
+
+func _apply_walk_intent() -> void:
+	if walk_intent == 0:
+		if current_move_id in ["idle", "walk_forward", "walk_backward", "crouch"] and is_on_floorish_ai():
+			velocity.x = move_toward(velocity.x, 0.0, WALK_SPEED)
+		return
+	if current_move_id in ["walk_forward", "walk_backward", "idle"]:
+		velocity.x = float(walk_intent) * float(facing) * WALK_SPEED
+	walk_intent = 0
 
 
 func _apply_frame_velocity(delta: float) -> void:
@@ -211,11 +334,14 @@ func _advance_animation(delta: float) -> void:
 			float(interpreter.current_frame_index) / float(move.frames.size()),
 			0.0, 1.0,
 		)
-	animator.set_pose(current_move_id, facing, velocity, attack_progress)
+	var pose_id := current_move_id
+	if blockstun_ticks > 0:
+		pose_id = "block_crouch" if guard_state == GuardState.CROUCH else "block_stand"
+	animator.set_pose(pose_id, facing, velocity, attack_progress)
 
 
 func apply_facing() -> void:
-	scale.x = absf(scale.x) * float(facing)
+	scale.x = 1.0
 
 
 func face_toward(target_x: float) -> void:

@@ -30,12 +30,40 @@ script = ExtResource("1_main")
 [node name="Background" type="ColorRect" parent="."]
 offset_right = 1152.0
 offset_bottom = 648.0
-color = Color(0.06, 0.06, 0.08, 1)
+color = Color(0.78, 0.82, 0.86, 1)
+
+[node name="SkyBand" type="ColorRect" parent="."]
+offset_right = 1152.0
+offset_bottom = 300.0
+color = Color(0.62, 0.78, 0.95, 1)
+
+[node name="BackBuildings" type="Line2D" parent="."]
+points = PackedVector2Array(0, 330, 0, 210, 90, 210, 90, 280, 170, 280, 170, 190, 280, 190, 280, 310, 390, 310, 390, 230, 480, 230, 480, 300, 600, 300, 600, 205, 700, 205, 700, 285, 820, 285, 820, 220, 940, 220, 940, 310, 1152, 310)
+width = 5.0
+default_color = Color(0.34, 0.42, 0.52, 1)
+
+[node name="FloorGradient" type="ColorRect" parent="."]
+offset_top = 480.0
+offset_right = 1152.0
+offset_bottom = 648.0
+color = Color(0.82, 0.84, 0.78, 1)
 
 [node name="StageLine" type="Line2D" parent="."]
 points = PackedVector2Array(0, 480, 1152, 480)
 width = 4.0
-default_color = Color(0.93, 0.87, 0.57, 1)
+default_color = Color(0.22, 0.2, 0.16, 1)
+
+[node name="PlayerShadow" type="Line2D" parent="."]
+position = Vector2(420, 482)
+points = PackedVector2Array(-34, 0, 34, 0)
+width = 10.0
+default_color = Color(0, 0, 0, 0.32)
+
+[node name="EnemyShadow" type="Line2D" parent="."]
+position = Vector2(720, 482)
+points = PackedVector2Array(-34, 0, 34, 0)
+width = 10.0
+default_color = Color(0, 0, 0, 0.32)
 
 [node name="Camera2D" type="Camera2D" parent="."]
 unique_name_in_owner = true
@@ -64,8 +92,11 @@ position = Vector2(420, 480)
 script = ExtResource("2_fighter")
 
 [node name="PoseAnimator" type="Node2D" parent="Player"]
-unique_name_in_owner = true
 script = ExtResource("3_pose")
+skeleton_color = Color(0.05, 0.28, 0.95, 1)
+accent_color = Color(1, 0.84, 0.12, 1)
+sprite_frame_dir = "res://games/kof_fighter/assets/fighters/stickman/"
+sprite_tint = Color(0.45, 0.7, 1, 1)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Player"]
 shape = SubResource("CapsuleShape2D_body")
@@ -76,8 +107,11 @@ position = Vector2(720, 480)
 script = ExtResource("2_fighter")
 
 [node name="PoseAnimator" type="Node2D" parent="Enemy"]
-unique_name_in_owner = true
 script = ExtResource("3_pose")
+skeleton_color = Color(0.9, 0.12, 0.12, 1)
+accent_color = Color(1, 0.65, 0.12, 1)
+sprite_frame_dir = "res://games/kof_fighter/assets/fighters/stickman/"
+sprite_tint = Color(1, 0.45, 0.45, 1)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Enemy"]
 shape = SubResource("CapsuleShape2D_body")

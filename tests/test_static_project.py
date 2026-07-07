@@ -1664,6 +1664,307 @@ class StaticProjectTests(unittest.TestCase):
         self.assertIn("var charge_ticks", script)
         self.assertIn("func update_charge(delta: float) -> void:", script)
 
+    def test_kof_fighter_core_feel_fixes_are_present(self) -> None:
+        input_parser = read("games/kof_fighter/scripts/input_parser.gd")
+        player_controller = read("games/kof_fighter/scripts/player_controller.gd")
+        ai_controller = read("games/kof_fighter/scripts/ai_controller.gd")
+        fighter = read("games/kof_fighter/scripts/fighter.gd")
+        hit_system = read("games/kof_fighter/scripts/hit_system.gd")
+
+        # Motions should be lenient enough for keyboard/dpad play and normalize
+        # forward/back directions before matching.
+        self.assertIn("static func normalize_direction(direction: int, facing: int) -> int:", input_parser)
+        self.assertIn("const MOTION_GAP_TOLERANCE", input_parser)
+        self.assertIn("var gap := 0", input_parser)
+        self.assertIn("return normalize_direction(raw_direction, facing)", input_parser)
+
+        # Controllers should only express intent; KofFighter owns movement.
+        self.assertIn("func set_walk_intent(direction: int) -> void:", fighter)
+        self.assertIn("walk_intent", fighter)
+        self.assertNotIn("fighter.global_position.x +=", player_controller)
+        self.assertNotIn("fighter.global_position.x -=", player_controller)
+        self.assertNotIn("fighter.global_position.x +=", ai_controller)
+        self.assertNotIn("fighter.global_position.x -=", ai_controller)
+
+        # Left-facing hitboxes must mirror around the fighter origin.
+        self.assertIn("origin.x - local.position.x - local.size.x", hit_system)
+
+    def test_kof_fighter_has_buffering_lockout_and_stronger_feedback(self) -> None:
+        fighter = read("games/kof_fighter/scripts/fighter.gd")
+        player_controller = read("games/kof_fighter/scripts/player_controller.gd")
+        hit_system = read("games/kof_fighter/scripts/hit_system.gd")
+        effect_spawner = read("games/kof_fighter/scripts/effect_spawner.gd")
+
+        self.assertIn("const INPUT_BUFFER_TICKS", fighter)
+        self.assertIn("var buffered_move_id", fighter)
+        self.assertIn("func buffer_move(move_id: String) -> void:", fighter)
+        self.assertIn("func _consume_buffered_move() -> void:", fighter)
+        self.assertIn("var attack_lock_ticks", fighter)
+        self.assertIn("func is_attack_move(move_id: String) -> bool:", fighter)
+        self.assertIn("candidate.power_cost > 0 and not spend_stock(candidate.power_cost)", fighter)
+        self.assertIn("fighter.buffer_move", player_controller)
+        self.assertNotIn("fighter.spend_stock(1)", player_controller)
+        self.assertNotIn("fighter.spend_stock(1)", read("games/kof_fighter/scripts/ai_controller.gd"))
+        self.assertIn("EffectSpawner.EffectId.SCREEN_SHAKE", hit_system)
+        self.assertIn("EffectSpawner.EffectId.BLOCK_SPARK", hit_system)
+        self.assertIn("func _spawn_flash", effect_spawner)
+
+    def test_kof_fighter_move_content_is_expanded_for_real_footsies(self) -> None:
+        character = read("games/kof_fighter/scripts/character_data.gd")
+        player_controller = read("games/kof_fighter/scripts/player_controller.gd")
+        ai_controller = read("games/kof_fighter/scripts/ai_controller.gd")
+        pose = read("games/kof_fighter/scripts/pose_animator.gd")
+
+        for move_id in [
+            '"stand_hp"', '"crouch_lp"', '"crouch_hp"', '"crouch_hk"', '"jump_hp"',
+            '"dash_forward"', '"back_dash"',
+        ]:
+            self.assertIn(move_id, character)
+
+        for builder in [
+            "_make_stand_hp", "_make_crouch_lp", "_make_crouch_hp", "_make_crouch_hk",
+            "_make_jump_hp", "_make_dash_forward", "_make_back_dash",
+        ]:
+            self.assertIn(f"static func {builder}() -> MoveData:", character)
+
+        self.assertIn("var heavy_punch := Input.is_key_pressed(KEY_U)", player_controller)
+        self.assertIn("var heavy_kick := Input.is_key_pressed(KEY_I)", player_controller)
+        self.assertIn('fighter.buffer_move("stand_hp")', player_controller)
+        self.assertIn('fighter.buffer_move("crouch_hp")', player_controller)
+        self.assertIn('fighter.buffer_move("crouch_hk")', player_controller)
+        self.assertIn('"stand_hp"', ai_controller)
+        self.assertIn("apply_heavy_attack_pose", pose)
+        self.assertIn("apply_sweep_pose", pose)
+        self.assertIn("apply_dash_pose", pose)
+
+    def test_kof_fighter_visual_readability_upgrades_exist(self) -> None:
+        scene = read("games/kof_fighter/scenes/Main.tscn")
+        pose = read("games/kof_fighter/scripts/pose_animator.gd")
+        effects = read("games/kof_fighter/scripts/effect_spawner.gd")
+
+        for node_name in ["SkyBand", "BackBuildings", "FloorGradient", "PlayerShadow", "EnemyShadow"]:
+            self.assertIn(node_name, scene)
+
+        self.assertIn("var shadow: Line2D", pose)
+        self.assertIn("func _build_shadow() -> void:", pose)
+        self.assertIn("func apply_super_pose", pose)
+        self.assertIn("func apply_knockdown_pose", pose)
+        self.assertIn("func _spawn_impact_ring", effects)
+        self.assertIn("func _spawn_power_aura", effects)
+
+    def test_kof_fighter_guard_system_defines_attack_levels_and_guard_states(self) -> None:
+        move_data = read("games/kof_fighter/scripts/move_data.gd")
+        character = read("games/kof_fighter/scripts/character_data.gd")
+        fighter = read("games/kof_fighter/scripts/fighter.gd")
+
+        self.assertIn("enum AttackLevel { MID, HIGH, LOW, AIR }", move_data)
+        self.assertIn("@export var attack_level: int", move_data)
+        self.assertIn("move.attack_level = MoveData.AttackLevel.HIGH", character)
+        self.assertIn("move.attack_level = MoveData.AttackLevel.LOW", character)
+        self.assertIn("move.attack_level = MoveData.AttackLevel.AIR", character)
+
+        self.assertIn("enum GuardState { NONE, STAND, CROUCH }", fighter)
+        self.assertIn("const BLOCKSTUN_TICKS", fighter)
+        self.assertIn("var guard_state: int", fighter)
+        self.assertIn("var blockstun_ticks", fighter)
+        self.assertIn("func set_guard_state(state: int) -> void:", fighter)
+        self.assertIn("func can_block(move: MoveData, attacker: KofFighter) -> bool:", fighter)
+        self.assertIn("func receive_block(move: MoveData, attacker: KofFighter) -> void:", fighter)
+
+    def test_kof_fighter_hit_system_resolves_block_before_damage(self) -> None:
+        hit_system = read("games/kof_fighter/scripts/hit_system.gd")
+        effect_spawner = read("games/kof_fighter/scripts/effect_spawner.gd")
+
+        self.assertIn("if defender.can_block(move, attacker):", hit_system)
+        self.assertIn("_apply_block(attacker, defender, move, contact)", hit_system)
+        self.assertIn("func _apply_block(attacker: KofFighter, defender: KofFighter, move: MoveData, contact: Vector2) -> void:", hit_system)
+        self.assertIn("defender.receive_block(move, attacker)", hit_system)
+        self.assertIn("attacker.gain_power(2)", hit_system)
+        self.assertIn("EffectSpawner.EffectId.BLOCK_SPARK", hit_system)
+        self.assertIn("BlockFlash", effect_spawner)
+
+    def test_kof_fighter_controllers_use_real_guard_intent(self) -> None:
+        player_controller = read("games/kof_fighter/scripts/player_controller.gd")
+        ai_controller = read("games/kof_fighter/scripts/ai_controller.gd")
+        pose = read("games/kof_fighter/scripts/pose_animator.gd")
+
+        self.assertIn("var holding_back", player_controller)
+        self.assertIn("fighter.set_guard_state(KofFighter.GuardState.CROUCH)", player_controller)
+        self.assertIn("fighter.set_guard_state(KofFighter.GuardState.STAND)", player_controller)
+        self.assertIn("fighter.set_guard_state(KofFighter.GuardState.NONE)", player_controller)
+        self.assertIn("func _choose_guard_state() -> int:", ai_controller)
+        self.assertIn("fighter.set_guard_state(_choose_guard_state())", ai_controller)
+        self.assertIn("apply_block_pose", pose)
+
+    def test_kof_fighter_uses_requested_keyboard_layout(self) -> None:
+        controller = read("games/kof_fighter/scripts/player_controller.gd")
+        character = read("games/kof_fighter/scripts/character_data.gd")
+        fighter = read("games/kof_fighter/scripts/fighter.gd")
+
+        for key in ["KEY_A", "KEY_D", "KEY_W", "KEY_S", "KEY_J", "KEY_K", "KEY_U", "KEY_I"]:
+            self.assertIn(key, controller)
+        self.assertIn("var light_punch", controller)
+        self.assertIn("var light_kick", controller)
+        self.assertIn("var heavy_punch", controller)
+        self.assertIn("var heavy_kick", controller)
+        self.assertIn('fighter.buffer_move("stand_lk")', controller)
+        self.assertIn('fighter.buffer_move("stand_hk")', controller)
+        self.assertIn('fighter.buffer_move("crouch_lk")', controller)
+        self.assertIn('fighter.buffer_move("jump_hk")', controller)
+
+        for move_id in ['"stand_lk"', '"stand_hk"', '"crouch_lk"', '"crouch_hp"', '"jump_lk"', '"jump_hk"']:
+            self.assertIn(move_id, character)
+        for move_id in ['"stand_lk"', '"stand_hk"', '"crouch_lk"', '"crouch_hp"', '"jump_lk"', '"jump_hk"']:
+            self.assertIn(move_id, fighter)
+
+    def test_kof_fighter_heavy_buttons_do_not_fall_back_to_light_moves(self) -> None:
+        controller = read("games/kof_fighter/scripts/player_controller.gd")
+        pose = read("games/kof_fighter/scripts/pose_animator.gd")
+        character = read("games/kof_fighter/scripts/character_data.gd")
+
+        self.assertIn("if heavy_punch_pressed:", controller)
+        self.assertIn('fighter.buffer_move("stand_hp")', controller)
+        self.assertIn('fighter.buffer_move("crouch_hp")', controller)
+        self.assertNotIn("elif down:\n\t\t\tfighter.buffer_move(\"crouch_lp\")", controller)
+        self.assertIn("if heavy_kick_pressed:", controller)
+        self.assertIn('fighter.buffer_move("stand_hk")', controller)
+        self.assertIn('fighter.buffer_move("crouch_hk")', controller)
+        self.assertIn('"stand_hp", "crouch_hp", "jump_hp", "stand_hk", "jump_hk", "hadouken_super"', pose)
+        self.assertIn('"stand_lk", "crouch_lk", "jump_lk", "shoryuken"', pose)
+        self.assertIn("FrameData.make(6)", character)
+        self.assertIn("FrameData.make(12, [], Vector2.ZERO, -1, -1, FrameData.CANCEL_NORMAL)", character)
+        self.assertIn("FrameData.make(7)", character)
+        self.assertIn("FrameData.make(16, [], Vector2.ZERO, -1, -1, FrameData.CANCEL_NORMAL)", character)
+
+    def test_kof_fighter_heavy_normals_have_large_distinct_attack_poses(self) -> None:
+        pose = read("games/kof_fighter/scripts/pose_animator.gd")
+
+        self.assertIn("func uses_vector_pose_for_attack(move_id: String) -> bool:", pose)
+        self.assertIn('"stand_lp", "crouch_lp", "stand_lk", "crouch_lk"', pose)
+        self.assertIn('"stand_hp", "crouch_hp", "jump_hp"', pose)
+        self.assertIn('"stand_hk", "jump_hk"', pose)
+        self.assertIn("sprite.visible = not uses_vector_pose_for_attack(move_id)", pose)
+        self.assertIn("body.visible = uses_vector_pose_for_attack(move_id)", pose)
+        self.assertIn("var heavy_reach := sin(progress * PI)", pose)
+        self.assertIn("Vector2(46 + heavy_reach * 82.0, -56)", pose)
+        self.assertIn("var heavy_kick := sin(progress * PI)", pose)
+        self.assertIn("Vector2(54 + heavy_kick * 92.0, -54)", pose)
+        self.assertIn("func apply_light_kick_pose(progress: float) -> void:", pose)
+        self.assertIn("32 + kick * 36.0", pose)
+
+    def test_kof_fighter_has_readable_background_and_fighter_colors(self) -> None:
+        scene = read("games/kof_fighter/scenes/Main.tscn")
+        pose = read("games/kof_fighter/scripts/pose_animator.gd")
+
+        self.assertIn("Color(0.62, 0.78, 0.95, 1)", scene)
+        self.assertIn("Color(0.82, 0.84, 0.78, 1)", scene)
+        self.assertIn("skeleton_color = Color(0.05, 0.28, 0.95, 1)", scene)
+        self.assertIn("skeleton_color = Color(0.9, 0.12, 0.12, 1)", scene)
+        self.assertIn("@export var skeleton_color", pose)
+        self.assertIn("@export var accent_color", pose)
+        self.assertIn("body.default_color = skeleton_color", pose)
+        self.assertIn("head.default_color = skeleton_color", pose)
+
+    def test_kof_fighter_uses_opengameart_stickman_duel_sprites(self) -> None:
+        scene = read("games/kof_fighter/scenes/Main.tscn")
+        pose = read("games/kof_fighter/scripts/pose_animator.gd")
+        asset_note = read("games/kof_fighter/assets/ASSET_SOURCE.md")
+
+        for filename in [
+            "fighter_Idle_0001.png",
+            "fighter_run_0017.png",
+            "fighter_jump_0043.png",
+            "fighter_hit_0048.png",
+            "fighter_combo_0064.png",
+            "fighter_air_attack_0062.png",
+        ]:
+            self.assertTrue((ROOT / "games/kof_fighter/assets/fighters/stickman" / filename).exists())
+            self.assertIn(filename, asset_note)
+
+        self.assertIn('sprite_frame_dir = "res://games/kof_fighter/assets/fighters/stickman/"', scene)
+        self.assertNotIn("blue_ninja", scene)
+        self.assertNotIn("red_ninja", scene)
+        self.assertNotIn("Platformer or Fighter sprites", asset_note)
+        self.assertNotIn("blue_ninja.png", asset_note)
+        self.assertNotIn("red_ninja.png", asset_note)
+
+        self.assertIn('@export var sprite_frame_dir := ""', pose)
+        self.assertIn("const SPRITE_ANIMATION_FRAMES", pose)
+        self.assertIn("var sprite: Sprite2D", pose)
+        self.assertIn("func _build_sprite() -> void:", pose)
+        self.assertIn("func load_sprite_pack() -> void:", pose)
+        self.assertIn("Image.load_from_file(ProjectSettings.globalize_path(sprite_frame_dir + frame_name))", pose)
+        self.assertIn("body.visible = not sprite.visible", pose)
+        self.assertIn("Animated Stick Figure Character 2D Free CC0", asset_note)
+        self.assertIn("https://opengameart.org/content/animated-stick-figure-character-2d-free-cc0", asset_note)
+        self.assertIn("CC0", asset_note)
+
+    def test_kof_fighter_jump_and_hit_recovery_are_playable(self) -> None:
+        fighter = read("games/kof_fighter/scripts/fighter.gd")
+        character = read("games/kof_fighter/scripts/character_data.gd")
+
+        self.assertIn('if move_id == "jump":', fighter)
+        self.assertIn("velocity.y = JUMP_VELOCITY", fighter)
+        self.assertIn("func _recover_from_finished_reaction() -> void:", fighter)
+        self.assertIn('current_move_id in ["hit_stun", "knockdown"] and interpreter.is_finished()', fighter)
+        self.assertIn('play_move("idle")', fighter)
+        self.assertIn('current_move_id == "knockdown" and not dead', fighter)
+        self.assertIn("FrameData.make(10, [], Vector2(0.0, 0.0))", character)
+
+    def test_kof_fighter_motion_parser_accepts_held_directions_for_specials(self) -> None:
+        parser = read("games/kof_fighter/scripts/input_parser.gd")
+        controller = read("games/kof_fighter/scripts/player_controller.gd")
+
+        self.assertIn("func _compressed_motion_history() -> Array[int]:", parser)
+        self.assertIn("var compressed := _compressed_motion_history()", parser)
+        self.assertIn("if direction == DIR_NEUTRAL:", parser)
+        self.assertIn("if out.is_empty() or out.back() != direction:", parser)
+        self.assertIn("var gap := 0", parser)
+        self.assertIn("gap > MOTION_GAP_TOLERANCE", parser)
+
+        self.assertIn("parser.matches_motion([2, 3, 6])", controller)
+        self.assertIn("parser.matches_motion([6, 2, 3])", controller)
+        self.assertIn("parser.matches_motion([4, 1, 2, 3, 6])", controller)
+
+    def test_kof_fighter_mashed_buttons_buffer_and_finished_attacks_recover(self) -> None:
+        controller = read("games/kof_fighter/scripts/player_controller.gd")
+        fighter = read("games/kof_fighter/scripts/fighter.gd")
+
+        self.assertIn("func _buffer_attack_input(", controller)
+        self.assertIn("var attack_buffered := _buffer_attack_input", controller)
+        self.assertIn("if attack_buffered:", controller)
+        self.assertIn("return true", controller)
+        self.assertIn('fighter.buffer_move("stand_hk")', controller)
+
+        self.assertIn("func _recover_from_finished_action() -> void:", fighter)
+        self.assertIn("if is_attack_move(current_move_id) and interpreter.is_finished()", fighter)
+        self.assertIn("attack_lock_ticks <= 0", fighter)
+        self.assertIn('play_move("idle")', fighter)
+
+    def test_kof_fighter_facing_flip_is_visual_only(self) -> None:
+        fighter = read("games/kof_fighter/scripts/fighter.gd")
+        pose = read("games/kof_fighter/scripts/pose_animator.gd")
+
+        self.assertIn("func apply_facing() -> void:", fighter)
+        self.assertIn("scale.x = 1.0", fighter)
+        self.assertNotIn("scale.x = absf(scale.x) * float(facing)", fighter)
+        self.assertNotIn("get_parent().scale.x", pose)
+        self.assertIn("var visual_root: Node2D", pose)
+        self.assertIn("visual_root.scale.x = absf(visual_root.scale.x) * signf(float(facing))", pose)
+        self.assertIn("sprite.flip_h = facing < 0", pose)
+
+    def test_kof_fighter_match_updates_both_facing_each_fight_tick(self) -> None:
+        script = read("games/kof_fighter/scripts/main.gd")
+
+        self.assertIn("func _sync_fighter_facing() -> void:", script)
+        self.assertIn("_sync_fighter_facing()", script)
+        self.assertIn("player.face_toward(enemy.global_position.x)", script)
+        self.assertIn("enemy.face_toward(player.global_position.x)", script)
+        self.assertLess(
+            script.index("_sync_fighter_facing()"),
+            script.index("player_controller.update_controller(delta)"),
+        )
+
     def test_kof_fighter_player_controller_dispatches_to_fighter(self) -> None:
         script = read("games/kof_fighter/scripts/player_controller.gd")
 

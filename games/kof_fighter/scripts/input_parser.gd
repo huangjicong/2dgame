@@ -25,6 +25,7 @@ const DIR_UP := 8
 const DIR_UP_FORWARD := 9
 
 const HISTORY_LEN := 24  # ~0.4s at 60Hz, generous window for motion inputs
+const MOTION_GAP_TOLERANCE := 2
 
 var history: Array[int] = []
 var charge_ticks: int = 0
@@ -58,21 +59,33 @@ func update_charge(delta: float) -> void:
 func matches_motion(motion: Array[int]) -> bool:
 	if motion.is_empty():
 		return true  # moves with no motion (single button) always match
-	if history.size() < motion.size():
+	var compressed := _compressed_motion_history()
+	if compressed.size() < motion.size():
 		return false
-	# Walk the motion from its last element backward through the history.
-	var h: int = history.size() - 1
+	# Walk the motion from its last element backward through direction changes.
+	var h: int = compressed.size() - 1
 	for i in range(motion.size() - 1, -1, -1):
 		var needed: int = motion[i]
-		# Skip neutral frames in history (they don't break a motion).
-		while h >= 0 and history[h] == DIR_NEUTRAL:
+		var gap := 0
+		while h >= 0 and compressed[h] != needed:
+			gap += 1
+			if gap > MOTION_GAP_TOLERANCE:
+				return false
 			h -= 1
 		if h < 0:
 			return false
-		if history[h] != needed:
-			return false
 		h -= 1
 	return true
+
+
+func _compressed_motion_history() -> Array[int]:
+	var out: Array[int] = []
+	for direction in history:
+		if direction == DIR_NEUTRAL:
+			continue
+		if out.is_empty() or out.back() != direction:
+			out.append(direction)
+	return out
 
 
 func has_charge(threshold_ticks: int) -> bool:
@@ -87,23 +100,40 @@ func reset() -> void:
 
 # Convert keyboard/dpad state to a numpad direction given a facing sign.
 static func direction_from_axes(left: bool, right: bool, up: bool, down: bool, facing: int) -> int:
-	# Translate to "back/forward" semantics so motion inputs work both ways.
-	var back := left if facing > 0 else right
-	var forward := right if facing > 0 else left
-	if down and back:
-		return DIR_DOWN_LEFT if facing > 0 else DIR_DOWN_FORWARD
-	if down and forward:
-		return DIR_DOWN_FORWARD if facing > 0 else DIR_DOWN_LEFT
-	if up and back:
-		return DIR_UP_LEFT if facing > 0 else DIR_UP_FORWARD
-	if up and forward:
-		return DIR_UP_FORWARD if facing > 0 else DIR_UP_LEFT
-	if down:
-		return DIR_DOWN
-	if up:
-		return DIR_UP
-	if forward:
-		return DIR_RIGHT
-	if back:
-		return DIR_LEFT
-	return DIR_NEUTRAL
+	var raw_direction := DIR_NEUTRAL
+	if down and left:
+		raw_direction = DIR_DOWN_LEFT
+	elif down and right:
+		raw_direction = DIR_DOWN_FORWARD
+	elif up and left:
+		raw_direction = DIR_UP_LEFT
+	elif up and right:
+		raw_direction = DIR_UP_FORWARD
+	elif down:
+		raw_direction = DIR_DOWN
+	elif up:
+		raw_direction = DIR_UP
+	elif right:
+		raw_direction = DIR_RIGHT
+	elif left:
+		raw_direction = DIR_LEFT
+	return normalize_direction(raw_direction, facing)
+
+
+static func normalize_direction(direction: int, facing: int) -> int:
+	if facing >= 0:
+		return direction
+	match direction:
+		DIR_LEFT:
+			return DIR_FORWARD
+		DIR_RIGHT:
+			return DIR_LEFT
+		DIR_DOWN_LEFT:
+			return DIR_DOWN_FORWARD
+		DIR_DOWN_FORWARD:
+			return DIR_DOWN_LEFT
+		DIR_UP_LEFT:
+			return DIR_UP_FORWARD
+		DIR_UP_FORWARD:
+			return DIR_UP_LEFT
+	return direction

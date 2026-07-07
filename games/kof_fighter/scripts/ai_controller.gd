@@ -33,6 +33,7 @@ func update_ai(delta: float) -> void:
 		return
 	# Always face the player.
 	fighter.face_toward(target.global_position.x)
+	fighter.set_guard_state(KofFighter.GuardState.NONE)
 	state_timer -= delta
 	react_timer -= delta
 	if state_timer <= 0.0:
@@ -47,7 +48,7 @@ func _pick_state() -> void:
 	var dx := absf(target.global_position.x - fighter.global_position.x)
 	var low_health := fighter.health < KofFighter.MAX_HEALTH * 0.35
 	# If the player is attacking (in an attack move), prefer defend/anti-air.
-	if target.current_move_id in ["stand_lp", "hadouken", "shoryuken", "hadouken_super"]:
+	if target.is_attack_move(target.current_move_id):
 		state = AIState.DEFEND if randf() > 0.4 else AIState.ANTI_AIR
 		return
 	if dx > 360.0:
@@ -88,7 +89,7 @@ func _act(delta: float) -> void:
 		AIState.RETREAT:
 			_walk_away(delta)
 		AIState.DEFEND:
-			# Block = crouch/back; here we just crouch to reduce hurtbox.
+			fighter.set_guard_state(_choose_guard_state())
 			fighter.request_move("crouch")
 		AIState.ANTI_AIR:
 			if not target.is_on_floorish_ai():
@@ -100,23 +101,41 @@ func _act(delta: float) -> void:
 func _walk_toward(delta: float) -> void:
 	if absf(target.global_position.x - fighter.global_position.x) > 8.0:
 		fighter.request_move("walk_forward")
-		fighter.global_position.x += fighter.facing * delta * 200.0
+		fighter.set_walk_intent(1)
 	else:
 		fighter.request_move("idle")
 
 
 func _walk_away(delta: float) -> void:
 	fighter.request_move("walk_backward")
-	fighter.global_position.x -= fighter.facing * delta * 180.0
+	fighter.set_walk_intent(-1)
 
 
 func _try_attack() -> void:
 	# Spend a stock on the super when we have one and are aggressive.
 	if fighter.power_stock >= 1 and randf() < 0.3:
-		fighter.spend_stock(1)
-		fighter.request_move("hadouken_super")
+		fighter.buffer_move("hadouken_super")
 		return
 	if randf() < 0.25:
-		fighter.request_move("hadouken")
+		fighter.buffer_move("hadouken")
 		return
-	fighter.request_move("stand_lp")
+	if randf() < 0.35:
+		fighter.buffer_move("stand_hp")
+	else:
+		fighter.buffer_move("stand_lp")
+
+
+func _choose_guard_state() -> int:
+	if target == null or target.character == null:
+		return KofFighter.GuardState.STAND
+	var move := target.character.get_move(target.current_move_id)
+	if move == null:
+		return KofFighter.GuardState.STAND
+	match move.attack_level:
+		MoveData.AttackLevel.LOW:
+			return KofFighter.GuardState.CROUCH
+		MoveData.AttackLevel.MID:
+			return KofFighter.GuardState.CROUCH if randf() < 0.45 else KofFighter.GuardState.STAND
+		MoveData.AttackLevel.AIR, MoveData.AttackLevel.HIGH:
+			return KofFighter.GuardState.STAND
+	return KofFighter.GuardState.STAND

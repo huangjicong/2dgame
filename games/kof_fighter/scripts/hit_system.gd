@@ -64,6 +64,9 @@ func _apply_hit(attacker: KofFighter, defender: KofFighter, contact: Vector2) ->
 	var damage := 5
 	var knockback := Vector2(220.0, -60.0)
 	if move != null:
+		if defender.can_block(move, attacker):
+			_apply_block(attacker, defender, move, contact)
+			return
 		damage = move.damage
 		knockback = move.knockback
 	knockback.x = absf(knockback.x) * float(attacker.facing)
@@ -78,6 +81,18 @@ func _apply_hit(attacker: KofFighter, defender: KofFighter, contact: Vector2) ->
 	_track_combo(attacker, defender)
 	if effect_spawner != null:
 		effect_spawner.spawn(EffectSpawner.EffectId.HIT_SPARK, contact, attacker.facing)
+		effect_spawner.spawn(EffectSpawner.EffectId.BLOCK_SPARK, contact + Vector2(0.0, -8.0), attacker.facing)
+		effect_spawner.spawn(EffectSpawner.EffectId.SCREEN_SHAKE, contact, attacker.facing)
+
+
+func _apply_block(attacker: KofFighter, defender: KofFighter, move: MoveData, contact: Vector2) -> void:
+	_mark_landed(attacker, defender)
+	attacker.interpreter.apply_hitstop(KofFighter.HITSTOP_ON_BLOCK)
+	defender.receive_block(move, attacker)
+	attacker.gain_power(2)
+	reset_combo()
+	if effect_spawner != null:
+		effect_spawner.spawn(EffectSpawner.EffectId.BLOCK_SPARK, contact, attacker.facing)
 
 
 func _track_combo(attacker: KofFighter, defender: KofFighter) -> void:
@@ -135,6 +150,6 @@ func _to_world_rect(fighter: KofFighter, local: Rect2) -> Rect2:
 	var size := Vector2(local.size.x, local.size.y)
 	if fighter.facing < 0:
 		# Mirror the rect around the fighter origin on x.
-		pos.x = origin.x - (local.position.x + local.size.x) * -1.0
+		pos.x = origin.x - local.position.x - local.size.x
 		size.x = local.size.x
 	return Rect2(pos, size)

@@ -14,12 +14,16 @@ func spawn(effect_id: int, position: Vector2, facing: int) -> void:
 	match effect_id:
 		EffectId.HIT_SPARK:
 			_spawn_spark(position, facing, Color(1.0, 0.85, 0.25, 1.0), 16.0)
+			_spawn_impact_ring(position, Color(1.0, 0.92, 0.42, 0.9), 12.0)
+			_spawn_flash(position, Color(1.0, 1.0, 1.0, 0.65))
 		EffectId.BLOCK_SPARK:
 			_spawn_spark(position, facing, Color(0.6, 0.85, 1.0, 1.0), 10.0)
+			_spawn_block_flash(position)
+			_spawn_flash(position, Color(0.55, 0.85, 1.0, 0.45))
 		EffectId.SCREEN_SHAKE:
 			_shake_screen(6.0, 14)
 		EffectId.POWER_MAX:
-			_spawn_aura_burst(position)
+			_spawn_power_aura(position)
 		EffectId.DUST:
 			_spawn_spark(position, facing, Color(0.78, 0.78, 0.72, 1.0), 8.0)
 
@@ -47,6 +51,59 @@ func _spawn_spark(origin: Vector2, facing: int, color: Color, size: float) -> vo
 	tween.tween_callback(spark.queue_free)
 
 
+func _spawn_flash(origin: Vector2, color: Color) -> void:
+	var flash := Polygon2D.new()
+	flash.name = "ImpactFlash"
+	flash.color = color
+	flash.z_index = 19
+	flash.polygon = PackedVector2Array([
+		Vector2(-10, -5), Vector2(12, -10), Vector2(18, 5),
+		Vector2(4, 14), Vector2(-14, 8),
+	])
+	flash.global_position = origin
+	add_child(flash)
+	var tween := create_tween()
+	tween.tween_property(flash, "scale", Vector2(1.8, 1.8), 0.12)
+	tween.parallel().tween_property(flash, "modulate:a", 0.0, 0.12)
+	tween.tween_callback(flash.queue_free)
+
+
+func _spawn_block_flash(origin: Vector2) -> void:
+	var flash := Polygon2D.new()
+	flash.name = "BlockFlash"
+	flash.color = Color(0.45, 0.8, 1.0, 0.55)
+	flash.z_index = 19
+	flash.polygon = PackedVector2Array([
+		Vector2(-8, -18), Vector2(12, -12), Vector2(16, 12), Vector2(-10, 18),
+	])
+	flash.global_position = origin
+	add_child(flash)
+	var tween := create_tween()
+	tween.tween_property(flash, "scale", Vector2(1.35, 1.35), 0.14)
+	tween.parallel().tween_property(flash, "modulate:a", 0.0, 0.14)
+	tween.tween_callback(flash.queue_free)
+
+
+func _spawn_impact_ring(origin: Vector2, color: Color, radius: float) -> void:
+	var ring := Line2D.new()
+	ring.name = "ImpactRing"
+	ring.width = 2.5
+	ring.default_color = color
+	ring.z_index = 18
+	ring.closed = true
+	var pts := PackedVector2Array()
+	for i in 16:
+		var a := TAU * float(i) / 16.0
+		pts.append(Vector2(cos(a), sin(a)) * radius)
+	ring.points = pts
+	ring.global_position = origin
+	add_child(ring)
+	var tween := create_tween()
+	tween.tween_property(ring, "scale", Vector2(2.4, 2.4), 0.18).set_ease(Tween.EASE_OUT)
+	tween.parallel().tween_property(ring, "modulate:a", 0.0, 0.18)
+	tween.tween_callback(ring.queue_free)
+
+
 # --- Screen shake (impact) -------------------------------------------------
 
 func _shake_screen(amplitude: float, ticks: int) -> void:
@@ -64,7 +121,7 @@ func _shake_screen(amplitude: float, ticks: int) -> void:
 
 # --- Power MAX aura burst --------------------------------------------------
 
-func _spawn_aura_burst(origin: Vector2) -> void:
+func _spawn_power_aura(origin: Vector2) -> void:
 	var ring := Line2D.new()
 	ring.name = "PowerMaxAura"
 	ring.width = 3.0
